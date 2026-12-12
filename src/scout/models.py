@@ -2,7 +2,7 @@
 
 import operator
 from datetime import datetime
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
 
 from langgraph.graph.message import add_messages
 from pydantic import BaseModel, Field, model_validator
@@ -102,3 +102,85 @@ class SearchArtifact(BaseModel):
     postings: list[Posting] = Field(default_factory=list)
     notes: list[Note] = Field(default_factory=list)
     total_count: int = 0
+
+
+class Stat(BaseModel):
+    key: str  # "pay.median"
+    dimension: Literal["demand", "compensation", "skills", "data"]
+    label: str
+    value: Any
+    display: str  # the only form of this number the LLM may quote
+    n: int  # postings behind it
+
+
+class MarketStats(BaseModel):
+    currency: str
+    relevant_postings: int
+    stats: dict[str, Stat]
+
+
+class InsightDraft(BaseModel):  # written by the LLM
+    dimension: Literal["demand", "compensation", "skills"]
+    finding: str = Field(max_length=300)
+    evidence_key: str
+
+
+class HiringOutlook(BaseModel):
+    rating: Literal["Favourable", "Competitive", "Hard to fill"]
+    reason: str = Field(max_length=200)
+
+
+class BriefDraft(BaseModel):  # written by the LLM
+    summary: str = Field(max_length=600)
+    insights: list[InsightDraft] = Field(min_length=3, max_length=8)
+    job_title: str
+    top_skills: list[str] = Field(min_length=1, max_length=8)
+    outlook: HiringOutlook
+
+
+class Insight(InsightDraft):  # numbers filled in by code
+    evidence_postings: int
+    confidence: Literal["High", "Medium", "Low"]
+    evidence_posting_ids: list[str] = Field(default_factory=list, max_length=5)
+
+
+class SalaryBand(BaseModel):
+    low: int
+    high: int
+    currency: str
+    period: Literal["annual"] = "annual"
+    sample_size: int
+
+
+class Recommendations(BaseModel):
+    job_title: str
+    salary_band: SalaryBand | None = None
+    salary_band_note: str | None = None
+    top_skills: list[str]
+
+
+class RunNotes(BaseModel):
+    request_text: str
+    questions_and_answers: list[QA] = Field(default_factory=list)
+    search_plan: SearchPlan | None = None
+    fetch_rounds: int
+    adzuna_total_matches: int
+    unique_postings_fetched: int
+    postings_relevant: int
+    salary_samples: int
+    assumptions: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    data_source: str = "Adzuna Jobs API"
+    generated_at: datetime
+
+
+class MarketBrief(BaseModel):
+    schema_version: Literal["1.0"] = "1.0"
+    role: str
+    location: str
+    no_data: bool = False
+    summary: str
+    insights: list[Insight] = Field(default_factory=list)
+    recommendations: Recommendations | None = None
+    outlook: HiringOutlook | None = None
+    run_notes: RunNotes
