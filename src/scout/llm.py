@@ -23,7 +23,7 @@ def build_llms(settings: Settings):
     def chat(model: str) -> ChatOpenAI:
         return ChatOpenAI(
             model=model, base_url=OPENROUTER_URL, api_key=settings.openrouter_api_key,
-            temperature=0, timeout=60, max_retries=2,
+            temperature=0, timeout=60, max_retries=2, max_tokens=4096,
         )  # fmt: skip
 
     main, backup = chat(settings.llm_model), chat(settings.fallback_model)
