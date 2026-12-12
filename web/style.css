@@ -37,11 +37,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--teal); outline-
 .progress li::before { content: counter(s); font-weight: 600; margin-right: 6px; }
 .progress li.done { border-color: var(--teal); color: var(--ink); }
 .progress li.now { border-color: var(--teal); color: var(--ink); font-weight: 600; }
-.progress li.now { background: linear-gradient(90deg, var(--teal-soft), transparent); background-size: 200% 100%; animation: sweep 1.6s linear infinite; }
-@keyframes sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.progress li.now { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { border-color: var(--teal-soft); } }
 #status { color: var(--muted); font-size: .92rem; margin: 12px 0 0; min-height: 1.4em; }
 
-.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 24px; margin: 8px 0 24px; }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin: 8px 0 24px; }
 .panel h2 { margin: 0 0 4px; font-size: 1.2rem; }
 .muted { color: var(--muted); }
 .panel .q { margin: 16px 0; }
@@ -56,7 +56,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--teal); outline-
 .head h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.015em; }
 .head span { color: var(--muted); }
 
-.verdict { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 28px; }
+.verdict { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 28px; }
 .verdict .rating { font-size: clamp(2rem, 6vw, 3rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; margin: 0 0 8px; }
 .verdict.fav .rating { color: var(--teal); }
 .verdict.comp .rating { color: var(--amber); }
@@ -70,7 +70,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--teal); outline-
 .hard .scale span.on { border-color: var(--clay); }
 
 .recs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0 8px; }
-.rec { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+.rec { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px; }
 .rec h3 { margin: 0 0 8px; font-size: .95rem; color: var(--muted); font-weight: 600; }
 .rec .big { font-size: 1.35rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.25; }
 .rec small { display: block; margin-top: 6px; color: var(--muted); }
