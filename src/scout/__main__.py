@@ -25,7 +25,7 @@ def build_runner(checkpointer=None) -> Runner:
     fetch = fetch_llm_for(tool)
     deps = Deps(structured=structured, fetch_llm=fetch.invoke, search_tool=tool)
     logging.basicConfig(level=settings.log_level)
-    for noisy in ("httpx", "httpcore"):  # their INFO lines contain request URLs with keys
+    for noisy in ("httpx", "httpx2", "httpcore", "google_genai"):  # their INFO lines contain request URLs with keys
         logging.getLogger(noisy).setLevel(logging.WARNING)
     return Runner(build_graph(deps, checkpointer or MemorySaver()))
 

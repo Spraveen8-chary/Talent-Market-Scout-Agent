@@ -149,13 +149,15 @@ def assemble_brief(
         for i in insights
     ]
 
-    counted = {canonical_skill(s["skill"])[0]: s["skill"] for s in stats.stats["skills.top"].value}
+    ranked = stats.stats["skills.top"].value
+    keep = [x for x in ranked if x["count"] >= 2] or ranked[:3]  # a skill seen once is not a trend
+    counted = {canonical_skill(x["skill"])[0]: x["skill"] for x in keep}
     skills = []
     for raw in [*draft.top_skills, *counted.values()]:
         key = canonical_skill(raw)[0]
         if key in counted and counted[key] not in skills:
             skills.append(counted[key])
-    skills = skills[:8]
+    skills = skills[:6]
     if 0 < len(skills) < 3:
         warnings.append(f"Only {len(skills)} skill(s) appeared often enough to recommend.")
     title = draft.job_title.strip()
@@ -279,7 +281,7 @@ def to_markdown(brief: MarketBrief, postings: list[Posting]) -> str:
         for i in brief.insights:
             links = ", ".join(
                 f"[{_e(by_id[x].title)}]({by_id[x].url})"
-                for x in i.evidence_posting_ids
+                for x in i.evidence_posting_ids[:3]
                 if x in by_id and by_id[x].url.startswith("https://")
             )
             lines.append(
