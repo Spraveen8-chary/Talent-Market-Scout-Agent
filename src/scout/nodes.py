@@ -1,0 +1,185 @@
+"""Graph nodes and routing functions (see docs/03-STATE-MACHINE.md)."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langgraph.types import Send, interrupt
+
+from scout import prompts
+from scout.config import (
+    BATCH_SIZE,
+    MAX_AGENT_TURNS_PER_ROUND,
+    MAX_BROADEN_ROUNDS,
+    MAX_CLARIFY_ROUNDS,
+    MAX_QUESTIONS,
+    MAX_TOOL_CALLS_PER_ROUND,
+    MIN_POSTINGS,
+)
+from scout.models import (
+    QA,
+    BatchExtraction,
+    IntakeResult,
+    Note,
+    PostingExtraction,
+    SearchArtifact,
+    SearchPlan,
+)
+from scout.stats import dedupe
+
+# ---- routing: pure functions, they read state and return the next node ----
+
+
+def route_after_intake(state) -> str:
+    if state.get("is_clear"):
+        return "plan"
+    if state.get("clarify_rounds", 0) < MAX_CLARIFY_ROUNDS:
+        return "clarify"
+    request = state.get("request")
+    usable = request and request.role and request.location and request.country
+    return "plan" if usable else "write_brief"
+
+
+def route_after_fetch_agent(state) -> str:
+    return "tools" if state["messages"][-1].tool_calls else "collect"
+
+
+def route_after_tools(state) -> str:
+    return "fetch_agent" if state.get("agent_turns", 0) < MAX_AGENT_TURNS_PER_ROUND else "collect"
+
+
+def route_after_collect(state):
+    postings = state.get("postings", [])
+    rounds_used_up = state.get("fetch_attempts", 0) > MAX_BROADEN_ROUNDS
+    if not postings and rounds_used_up:
+        return "write_brief"
+    if len(postings) >= MIN_POSTINGS or (postings and rounds_used_up):
+        return [
+            Send(
+                "analyse_batch",
+                {
+                    "batch": postings[i : i + BATCH_SIZE],
+                    "batch_index": i // BATCH_SIZE,
+                    "request": state.get("request"),
+                },
+            )
+            for i in range(0, len(postings), BATCH_SIZE)
+        ]
+    return "broaden"
+
+
+# ---- nodes ----
+
+
+@dataclass
+class Deps:
+    structured: Callable  # schema -> object with .invoke(messages)
+    fetch_llm: Callable  # messages -> AIMessage (model with search_jobs bound)
+    search_tool: object
+
+
+def _msgs(system: str, user: str) -> list:
+    return [("system", system), ("human", user)]
+
+
+def intake(state, deps: Deps) -> dict:
+    user = prompts.intake_user(state["raw_request"], state.get("qa", []))
+    result: IntakeResult = deps.structured(IntakeResult).invoke(_msgs(prompts.INTAKE_SYSTEM, user))
+    notes = [Note(kind="assumption", node="intake", text=a) for a in result.assumptions]
+    return {
+        "request": result.request,
+        "is_clear": result.is_clear,
+        "questions": result.questions[:MAX_QUESTIONS],
+        "notes": notes,
+    }
+
+
+def clarify(state) -> dict:
+    questions = state["questions"]
+    round_no = state.get("clarify_rounds", 0) + 1
+    # Everything above this line re-runs on resume, so it must stay free of side effects.
+    payload = interrupt({"questions": questions, "round": round_no})
+    raw = payload.get("answers") if isinstance(payload, dict) else None
+    if isinstance(raw, str):
+        raw = [raw] * len(questions)
+    answers = [str(a) for a in raw] if isinstance(raw, list) else []
+    answers += [""] * (len(questions) - len(answers))
+    qa = [QA(round=round_no, question=q, answer=a.strip()) for q, a in zip(questions, answers, strict=False)]
+    return {"qa": qa, "clarify_rounds": round_no, "questions": []}
+
+
+def plan(state, deps: Deps) -> dict:
+    request = state["request"]
+    user = f"Request: {request.model_dump_json()}\nAnswers: {[q.model_dump() for q in state.get('qa', [])]}"
+    result: SearchPlan = deps.structured(SearchPlan).invoke(_msgs(prompts.PLAN_SYSTEM, user))
+    first = HumanMessage(f"Plan: {result.model_dump_json()}\nRun the searches now.")
+    return {"plan": result, "messages": [first], "agent_turns": 0}
+
+
+def fetch_agent(state, deps: Deps) -> dict:
+    ai: AIMessage = deps.fetch_llm([("system", prompts.FETCH_SYSTEM), *state["messages"]])
+    calls = ai.tool_calls[:MAX_TOOL_CALLS_PER_ROUND]
+    notes = []
+    if len(ai.tool_calls) > len(calls):
+        notes.append(Note(kind="limit", node="fetch_agent", text="Extra searches skipped (limit)."))
+    if not calls and state.get("agent_turns", 0) == 0:  # plan-driven fallback
+        plan_ = state["plan"]
+        round_no = state.get("fetch_attempts", 0)
+        calls = [
+            {
+                "name": "search_jobs",
+                "id": f"plan-{round_no}-{i}",
+                "type": "tool_call",
+                "args": {"what": t, "where": plan_.where, "country": plan_.country, "max_days_old": plan_.max_days_old},
+            }
+            for i, t in enumerate(plan_.title_variants)
+        ]
+        notes.append(Note(kind="data", node="fetch_agent", text="The model made no search; the plan was used."))
+    ai = AIMessage(content=ai.content, tool_calls=calls, id=ai.id)
+    return {"messages": [ai], "agent_turns": state.get("agent_turns", 0) + 1, "notes": notes}
+
+
+def collect(state) -> dict:
+    found, notes = [], []
+    for m in state["messages"]:
+        if isinstance(m, ToolMessage) and isinstance(m.artifact, SearchArtifact):
+            found += m.artifact.postings
+            notes += m.artifact.notes
+    # tool notes are re-read every time collect runs; keep only those not already in state
+    old = {n.model_dump_json() for n in state.get("notes", [])}
+    fresh = [n for n in notes if n.model_dump_json() not in old]
+    return {
+        "postings": dedupe(found),
+        "fetch_attempts": state.get("fetch_attempts", 0) + 1,
+        "notes": fresh,
+    }
+
+
+def broaden(state) -> dict:
+    round_no = state["fetch_attempts"]  # 1 or 2
+    text = prompts.BROADEN[round_no]
+    note = Note(kind="broaden", node="broaden", text=f"Round {round_no}: {text}")
+    return {"messages": [HumanMessage(text)], "agent_turns": 0, "notes": [note]}
+
+
+def analyse_batch(batch_input: dict, deps: Deps) -> dict:
+    batch = batch_input["batch"]
+    listing = "\n".join(f"<posting id={p.id}>{p.title}. {p.description}</posting>" for p in batch)
+    result: BatchExtraction = deps.structured(BatchExtraction).invoke(
+        _msgs(prompts.ANALYSE_SYSTEM, f"Request: {batch_input['request']}\n{listing}")
+    )
+    ids = {p.id for p in batch}
+    got = {i.posting_id: i for i in result.items if i.posting_id in ids}  # invented ids are dropped
+    items = [got.get(p.id) or PostingExtraction(posting_id=p.id, relevant=True, analysed=False) for p in batch]
+    return {"extractions": items}
+
+
+def aggregate(state) -> dict:
+    relevant = [e for e in state.get("extractions", []) if e.relevant]
+    return {"stats": {"relevant_postings": len(relevant)}}
+
+
+def write_brief(state) -> dict:
+    # Day 1 skeleton: the real brief (LLM draft + code-computed stats) is built on Day 2.
+    no_data = not state.get("postings")
+    return {"brief": {"no_data": no_data, "relevant": (state.get("stats") or {}).get("relevant_postings", 0)}}

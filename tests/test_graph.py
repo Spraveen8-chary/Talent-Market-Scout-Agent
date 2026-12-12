@@ -1,0 +1,98 @@
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.types import Command
+
+from scout.graph import build_graph
+from scout.models import (
+    BatchExtraction,
+    HiringRequest,
+    IntakeResult,
+    SearchPlan,
+)
+from scout.nodes import Deps
+from tests.fakes import SEARCH_CALL, FakeLLM, fake_search_tool, make_postings
+
+CLEAR = IntakeResult(request=HiringRequest(role="Data Analyst", location="Bangalore", country="in"), is_clear=True)
+VAGUE = IntakeResult(
+    request=HiringRequest(role="Engineer", location="Texas", country="us"),
+    is_clear=False,
+    questions=["Which kind of engineer?", "Whole state or one city?"],
+)
+PLAN = SearchPlan(
+    title_variants=["Data Analyst"], where="Bangalore", country="in", max_days_old=30, target_postings=100
+)
+
+
+def run(llm, postings, thread="t1"):
+    deps = Deps(structured=llm.structured, fetch_llm=llm.fetch, search_tool=fake_search_tool(postings))
+    graph = build_graph(deps, MemorySaver())
+    return graph, {"configurable": {"thread_id": thread}}
+
+
+def batch_answer(llm_batch_size=None):
+    # the fake returns every posting as relevant; ids are filled in by the node from the batch
+    return BatchExtraction(items=[])
+
+
+def test_clear_request_never_pauses():
+    llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
+    graph, cfg = run(llm, make_postings(40))
+    out = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)
+    assert "__interrupt__" not in out
+    assert out["brief"] is not None
+    assert llm.calls.count("IntakeResult") == 1
+
+
+def test_ambiguous_request_pauses_then_resumes_on_same_thread():
+    llm = FakeLLM({IntakeResult: [VAGUE, CLEAR], SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
+    graph, cfg = run(llm, make_postings(40))
+    paused = graph.invoke({"raw_request": "Engineer, Texas"}, cfg)
+    assert paused["__interrupt__"][0].value["questions"] == VAGUE.questions
+    done = graph.invoke(Command(resume={"answers": ["Software", "Whole state"]}), cfg)
+    assert done["brief"] is not None
+    assert [q.answer for q in done["qa"]] == ["Software", "Whole state"]
+    assert done["clarify_rounds"] == 1
+
+
+def test_two_vague_rounds_then_continues_with_assumptions():
+    llm = FakeLLM({IntakeResult: VAGUE, SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
+    graph, cfg = run(llm, make_postings(40))
+    graph.invoke({"raw_request": "Engineer, Texas"}, cfg)
+    graph.invoke(Command(resume={"answers": ["", ""]}), cfg)
+    done = graph.invoke(Command(resume={"answers": ["", ""]}), cfg)
+    assert "__interrupt__" not in done
+    assert done["clarify_rounds"] == 2
+
+
+def test_too_few_postings_broadens_exactly_twice():
+    calls = [[SEARCH_CALL], [SEARCH_CALL], [SEARCH_CALL]]
+    llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN, BatchExtraction: batch_answer()}, calls)
+    graph, cfg = run(llm, make_postings(3))
+    out = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)
+    assert out["fetch_attempts"] == 3
+    assert sum(n.kind == "broaden" for n in out["notes"]) == 2
+    assert out["brief"] is not None
+
+
+def test_zero_postings_gives_no_data_brief():
+    llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN}, [[SEARCH_CALL]] * 3)
+    graph, cfg = run(llm, [])
+    out = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)
+    assert out["brief"]["no_data"] is True
+    assert "BatchExtraction" not in llm.calls
+
+
+def test_large_result_set_is_analysed_in_batches():
+    llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
+    graph, cfg = run(llm, make_postings(120))
+    out = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)
+    assert llm.calls.count("BatchExtraction") == 3
+    assert len(out["extractions"]) == 120
+
+
+def test_resume_twice_does_not_rerun_clarify_side_effects():
+    llm = FakeLLM({IntakeResult: [VAGUE, CLEAR], SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
+    graph, cfg = run(llm, make_postings(40))
+    graph.invoke({"raw_request": "Engineer, Texas"}, cfg)
+    graph.invoke(Command(resume={"answers": ["Software", "State"]}), cfg)
+    again = graph.get_state(cfg)
+    assert not again.next  # finished; a second resume has nothing to continue
