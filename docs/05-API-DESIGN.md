@@ -174,10 +174,10 @@ else:
 class RunResult:
     status: Literal["needs_input", "done", "error"]
     thread_id: str
-    questions: list[str]            # filled when status == "needs_input"
-    brief: MarketBrief | None       # filled when status == "done"
-    state: dict | None              # final state, used to write run.json and postings.json
-    error: str | None               # short, user-facing message when status == "error"
+    questions: list[str]  # filled when status == "needs_input"
+    brief: MarketBrief | None  # filled when status == "done"
+    state: dict | None  # final state, used to write run.json and postings.json
+    error: str | None  # short, user-facing message when status == "error"
 ```
 
 `resume_run` on an unknown or finished thread returns `status="error"` with

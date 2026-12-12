@@ -25,15 +25,25 @@ Both models are reached through OpenRouter, which speaks the OpenAI API. One cli
 
 ```python
 def chat(model: str) -> ChatOpenAI:
-    return ChatOpenAI(model=model, base_url="https://openrouter.ai/api/v1",
-                      api_key=settings.openrouter_api_key, temperature=0, timeout=60, max_retries=2)
+    return ChatOpenAI(
+        model=model,
+        base_url="https://openrouter.ai/api/v1",
+        api_key=settings.openrouter_api_key,
+        temperature=0,
+        timeout=60,
+        max_retries=2,
+    )
 
-main, backup = chat(settings.llm_model), chat(settings.fallback_model)   # gpt-4o-mini, gemini-3.5-flash
+
+main, backup = chat(settings.llm_model), chat(settings.fallback_model)  # gpt-4o-mini, gemini-3.5-flash
+
 
 def structured(schema):
     """Same schema on both models; the backup is used only if the main model fails."""
     return main.with_structured_output(schema, include_raw=True).with_fallbacks(
-        [backup.with_structured_output(schema, include_raw=True)])
+        [backup.with_structured_output(schema, include_raw=True)]
+    )
+
 
 fetch_llm = main.bind_tools([search_jobs]).with_fallbacks([backup.bind_tools([search_jobs])])
 ```

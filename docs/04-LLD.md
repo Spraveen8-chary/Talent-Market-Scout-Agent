@@ -167,30 +167,35 @@ validation instead of flowing on.
 
 ```python
 class HiringRequest(BaseModel):
-    role: str                                   # "Data Analyst"
-    location: str                               # "Bangalore"
-    country: str | None                         # Adzuna code, lower case: "in", "us", "gb"
+    role: str  # "Data Analyst"
+    location: str  # "Bangalore"
+    country: str | None  # Adzuna code, lower case: "in", "us", "gb"
     seniority: Literal["intern", "junior", "mid", "senior", "lead", "any"] = "any"
     work_mode: Literal["onsite", "remote", "hybrid", "any"] = "any"
-    currency: str | None                        # ISO 4217: "INR", "USD"
+    currency: str | None  # ISO 4217: "INR", "USD"
+
 
 class IntakeResult(BaseModel):
     request: HiringRequest
     is_clear: bool
-    questions: list[str] = Field(max_length=3)    # 1 to 3 when is_clear is false (model_validator)
+    questions: list[str] = Field(max_length=3)  # 1 to 3 when is_clear is false (model_validator)
     assumptions: list[str] = []
+
 
 class QA(BaseModel):
     round: int
     question: str
-    answer: str                                 # "" means no preference
+    answer: str  # "" means no preference
+
 
 class SearchPlan(BaseModel):
     title_variants: list[str] = Field(min_length=1, max_length=5)
     where: str
     country: str
     max_days_old: int = Field(ge=1, le=90)
-    target_postings: int = Field(ge=MIN_POSTINGS, le=MAX_POSTINGS)  # how many the plan aims for; "enough" is MIN_POSTINGS
+    target_postings: int = Field(
+        ge=MIN_POSTINGS, le=MAX_POSTINGS
+    )  # how many the plan aims for; "enough" is MIN_POSTINGS
 ```
 
 ### 4.2 Postings and extraction
@@ -201,23 +206,26 @@ class Posting(BaseModel):
     title: str
     company: str | None
     location: str | None
-    created: datetime | None                    # timezone-aware UTC
-    description: str                            # truncated to DESCRIPTION_CHARS
+    created: datetime | None  # timezone-aware UTC
+    description: str  # truncated to DESCRIPTION_CHARS
     salary_min: float | None
     salary_max: float | None
     salary_is_predicted: bool
-    contract_time: str | None                   # "full_time", "part_time", None
+    contract_time: str | None  # "full_time", "part_time", None
     url: str
-    query: str                                  # the search that found it
+    query: str  # the search that found it
+
 
 class PostingExtraction(BaseModel):
     posting_id: str
     relevant: bool
     skills: list[str] = Field(max_length=15)
-    analysed: bool = True                       # False when code fills it in for a posting the LLM skipped (§5.8)
+    analysed: bool = True  # False when code fills it in for a posting the LLM skipped (§5.8)
+
 
 class BatchExtraction(BaseModel):
     items: list[PostingExtraction]
+
 
 class Note(BaseModel):
     kind: Literal["assumption", "broaden", "api_error", "llm_retry", "data", "limit"]
@@ -229,13 +237,14 @@ class Note(BaseModel):
 
 ```python
 class Stat(BaseModel):
-    key: str                                    # "pay.median"
+    key: str  # "pay.median"
     dimension: Literal["demand", "compensation", "skills", "data"]
-    label: str                                  # "Median annual salary"
-    value: Any                                  # number, list or dict
-    display: str                                # "9,50,000 INR per year": the only form the LLM may quote
-                                                # (formatting rules: API Design §7.2)
-    n: int                                      # postings behind this number
+    label: str  # "Median annual salary"
+    value: Any  # number, list or dict
+    display: str  # "9,50,000 INR per year": the only form the LLM may quote
+    # (formatting rules: API Design §7.2)
+    n: int  # postings behind this number
+
 
 class MarketStats(BaseModel):
     currency: str
@@ -265,53 +274,60 @@ brief as "not enough data", never as zero.
 ### 4.4 Brief
 
 ```python
-class InsightDraft(BaseModel):                  # filled by the LLM
+class InsightDraft(BaseModel):  # filled by the LLM
     dimension: Literal["demand", "compensation", "skills"]
     finding: str = Field(max_length=300)
     evidence_key: str
+
 
 class HiringOutlook(BaseModel):
     rating: Literal["Favourable", "Competitive", "Hard to fill"]
     reason: str = Field(max_length=200)
 
-class BriefDraft(BaseModel):                    # filled by the LLM
+
+class BriefDraft(BaseModel):  # filled by the LLM
     summary: str = Field(max_length=600)
     insights: list[InsightDraft] = Field(min_length=3, max_length=8)
     job_title: str
     top_skills: list[str] = Field(min_length=3, max_length=8)
     outlook: HiringOutlook
 
-class Insight(InsightDraft):                    # filled by code
+
+class Insight(InsightDraft):  # filled by code
     evidence_postings: int
     confidence: Literal["High", "Medium", "Low"]
     evidence_posting_ids: list[str] = Field(max_length=5)  # sample postings behind the number, linked in Markdown
 
+
 class SalaryBand(BaseModel):
-    low: int                                    # P25, rounded
-    high: int                                   # P75, rounded
+    low: int  # P25, rounded
+    high: int  # P75, rounded
     currency: str
     period: Literal["annual"] = "annual"
     sample_size: int
 
+
 class Recommendations(BaseModel):
     job_title: str
     salary_band: SalaryBand | None
-    salary_band_note: str | None                # why the band is missing, if it is
+    salary_band_note: str | None  # why the band is missing, if it is
     top_skills: list[str]
+
 
 class RunNotes(BaseModel):
     request_text: str
     questions_and_answers: list[QA]
     search_plan: SearchPlan | None
     fetch_rounds: int
-    adzuna_total_matches: int                   # Adzuna's own count for the first search, shown separately
-    unique_postings_fetched: int                # after de-duplication; what we actually read
+    adzuna_total_matches: int  # Adzuna's own count for the first search, shown separately
+    unique_postings_fetched: int  # after de-duplication; what we actually read
     postings_relevant: int
     salary_samples: int
     assumptions: list[str]
     warnings: list[str]
     data_source: str = "Adzuna Jobs API"
     generated_at: datetime
+
 
 class MarketBrief(BaseModel):
     schema_version: Literal["1.0"] = "1.0"
