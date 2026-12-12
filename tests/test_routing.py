@@ -1,4 +1,4 @@
-from scout.config import MAX_AGENT_TURNS_PER_ROUND, MAX_BROADEN_ROUNDS, MIN_POSTINGS
+from scout.config import BATCH_SIZE, MAX_AGENT_TURNS_PER_ROUND, MAX_BROADEN_ROUNDS, MIN_POSTINGS
 from scout.models import HiringRequest, Posting
 from scout.nodes import (
     route_after_collect,
@@ -55,7 +55,7 @@ def test_tools_loop_is_capped():
 
 def test_collect_enough_postings_fans_out_in_batches():
     sends = route_after_collect({"postings": postings(120), "fetch_attempts": 1, "request": REQ})
-    assert [s.node for s in sends] == ["analyse_batch"] * 3
+    assert [s.node for s in sends] == ["analyse_batch"] * -(-120 // BATCH_SIZE)
 
 
 def test_collect_too_few_broadens():

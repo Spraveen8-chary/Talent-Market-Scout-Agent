@@ -1,6 +1,7 @@
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
+from scout.config import BATCH_SIZE
 from scout.graph import build_graph
 from scout.models import (
     BatchExtraction,
@@ -85,7 +86,7 @@ def test_large_result_set_is_analysed_in_batches():
     llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
     graph, cfg = run(llm, make_postings(120))
     out = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)
-    assert llm.calls.count("BatchExtraction") == 3
+    assert llm.calls.count("BatchExtraction") == -(-120 // BATCH_SIZE)
     assert len(out["extractions"]) == 120
 
 

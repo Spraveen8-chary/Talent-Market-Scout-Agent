@@ -7,29 +7,46 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Talent Market Scout</h1>
-      <p>Describe the role you want to hire. You get a short market brief built from live job postings.</p>
-    </header>
+  <header class="top">
+    <div class="wrap bar">
+      <span class="mark" aria-hidden="true"></span>
+      <strong>Talent Market Scout</strong>
+      <span class="tag">Live job postings, read for you</span>
+    </div>
+  </header>
 
-    <form id="start">
-      <label for="request">Hiring request</label>
-      <div class="row">
+  <main class="wrap">
+    <section class="intro" id="intro">
+      <h1>What is the hiring market for your role?</h1>
+      <p>Name a role and a place. You get demand, pay, in-demand skills and an outlook, built from real postings.</p>
+      <form id="start" class="ask-bar">
+        <label for="request" class="sr">Hiring request</label>
         <input id="request" maxlength="300" placeholder="Data Analyst, Bangalore" autocomplete="off" required>
-        <button id="go" type="submit">Get brief</button>
-      </div>
-    </form>
+        <button id="go" type="submit">Get the brief</button>
+      </form>
+      <p class="examples">Try <button type="button" class="link" data-example="Data Analyst, Bangalore">Data Analyst, Bangalore</button>
+        or <button type="button" class="link" data-example="Engineer, Texas">Engineer, Texas</button> (this one asks you a question first).</p>
+    </section>
 
-    <p id="status" role="status" aria-live="polite"></p>
+    <section id="progress" class="progress" hidden aria-live="polite">
+      <ol id="steps">
+        <li data-step="understand">Understand the request</li>
+        <li data-step="find">Find postings</li>
+        <li data-step="read">Read postings</li>
+        <li data-step="compute">Compute the numbers</li>
+        <li data-step="write">Write the brief</li>
+      </ol>
+      <p id="status" role="status"></p>
+    </section>
 
-    <form id="ask" hidden>
-      <h2>A few questions first</h2>
+    <form id="ask" class="panel" hidden>
+      <h2>Before searching, a quick check</h2>
+      <p class="muted">The request could mean more than one thing. Leave an answer empty if you have no preference.</p>
       <div id="questions"></div>
       <button type="submit">Continue</button>
-      <p class="hint">Leave a field empty for no preference.</p>
     </form>
 
+    <p id="error" class="error" role="alert" hidden></p>
     <article id="brief" hidden></article>
   </main>
   <script src="/app.js"></script>

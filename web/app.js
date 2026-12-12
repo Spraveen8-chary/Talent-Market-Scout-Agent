@@ -1,10 +1,17 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const STAGES = {
-  intake: "Reading your request", clarify: "Waiting for your answers", plan: "Planning the search",
-  fetch_agent: "Choosing searches", tools: "Fetching job postings", collect: "Collecting postings",
-  broaden: "Too few postings, widening the search", analyse_batch: "Reading postings",
-  aggregate: "Computing statistics", write_brief: "Writing the brief",
+const STEP_OF = {
+  intake: "understand", clarify: "understand", plan: "understand",
+  fetch_agent: "find", tools: "find", collect: "find", broaden: "find",
+  analyse_batch: "read", aggregate: "compute", write_brief: "write",
+};
+const ORDER = ["understand", "find", "read", "compute", "write"];
+const MESSAGES = {
+  understand: "Understanding your request",
+  find: "Fetching live job postings (this part is paced to respect the jobs API)",
+  read: "Reading each posting for relevance and skills",
+  compute: "Computing counts and salary figures",
+  write: "Writing the brief and checking every number against the data",
 };
 
 function el(tag, text, cls) {
@@ -13,39 +20,52 @@ function el(tag, text, cls) {
   if (cls) e.className = cls;
   return e;
 }
-function setStatus(text, isError) {
-  const s = $("status");
-  s.textContent = text;
-  s.className = isError ? "error" : "";
-}
 async function api(path, body) {
   const res = await fetch(path, body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong. Please try again.");
+  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Please enter a role and a place, for example \"Data Analyst, Bangalore\".");
   return data;
+}
+
+function setStep(step) {
+  $("progress").hidden = false;
+  const at = ORDER.indexOf(step);
+  document.querySelectorAll("#steps li").forEach((li) => {
+    const i = ORDER.indexOf(li.dataset.step);
+    li.className = i < at ? "done" : i === at ? "now" : "";
+  });
+  $("status").textContent = MESSAGES[step] || "Working";
+}
+function showError(message) {
+  $("progress").hidden = true;
+  const box = $("error");
+  box.textContent = message;
+  box.hidden = false;
+  $("go").disabled = false;
 }
 
 async function poll(runId) {
   for (;;) {
     const run = await api(`/api/runs/${runId}`);
     if (run.status === "running") {
-      setStatus((STAGES[run.stage] || "Working") + " ...");
+      setStep(STEP_OF[run.stage] || "understand");
     } else if (run.status === "needs_input") {
       return showQuestions(runId, run.questions);
     } else if (run.status === "done") {
-      setStatus("");
+      $("progress").hidden = true;
+      $("go").disabled = false;
       return showBrief(run);
     } else {
-      throw new Error(run.error || "The run failed.");
+      throw new Error(run.error || "The run failed. Please try again.");
     }
-    await new Promise((r) => setTimeout(r, 1500));
+    await new Promise((r) => setTimeout(r, 1200));
   }
 }
 
 function showQuestions(runId, questions) {
-  setStatus("");
+  $("progress").hidden = true;
   const box = $("questions");
   box.replaceChildren();
   questions.forEach((q, i) => {
@@ -64,80 +84,122 @@ function showQuestions(runId, questions) {
     ev.preventDefault();
     const answers = [...box.querySelectorAll("input")].map((i) => i.value.trim());
     form.hidden = true;
-    setStatus("Working ...");
+    setStep("understand");
     try {
       await api(`/api/runs/${runId}/answers`, { answers });
       await poll(runId);
-    } catch (e) { fail(e); }
+    } catch (e) { showError(e.message); }
   };
   box.querySelector("input").focus();
 }
 
 function money(band) {
   const f = (n) => new Intl.NumberFormat(band.currency === "INR" ? "en-IN" : "en-US").format(n);
-  return `${f(band.low)} to ${f(band.high)} ${band.currency} per year (${band.sample_size} postings)`;
+  return [`${f(band.low)} to ${f(band.high)}`, `${band.currency} per year, middle half of ${band.sample_size} postings that list pay`];
+}
+
+function rec(title, big, small) {
+  const d = el("div", undefined, "rec");
+  d.append(el("h3", title), big);
+  if (small) d.append(el("small", small));
+  return d;
 }
 
 function showBrief(run) {
   const b = run.brief, out = $("brief");
   out.replaceChildren();
-  out.append(el("h2", `${b.role}${b.location ? ", " + b.location : ""}`));
+  const head = el("div", undefined, "head");
+  head.append(el("h2", b.role || "Market brief"), el("span", b.location));
+  out.append(head);
+
   if (b.no_data) {
-    out.append(el("p", b.summary));
+    const v = el("div", undefined, "verdict");
+    v.append(el("p", "No market data", "rating"), el("p", b.summary, "reason"));
+    out.append(v);
   } else {
-    const r = b.recommendations;
-    const glance = el("dl", undefined, "glance");
-    [
-      ["Hiring outlook", `${b.outlook.rating}: ${b.outlook.reason}`],
-      ["Salary band", r.salary_band ? money(r.salary_band) : r.salary_band_note || "Not enough data"],
-      ["Lead with these skills", r.top_skills.join(", ") || "Not enough data"],
-      ["Suggested job title", r.job_title],
-    ].forEach(([k, v]) => { const d = el("div"); d.append(el("dt", k), el("dd", v)); glance.append(d); });
-    out.append(glance, el("h2", "Summary"), el("p", b.summary), el("h2", "Key findings"));
-    const list = el("ul");
+    const kind = { "Favourable": "fav", "Competitive": "comp", "Hard to fill": "hard" }[b.outlook.rating];
+    const v = el("div", undefined, `verdict ${kind}`);
+    v.append(el("p", b.outlook.rating, "rating"), el("p", b.outlook.reason, "reason"));
+    const scale = el("div", undefined, "scale");
+    ["Hard to fill", "Competitive", "Favourable"].forEach((name) => scale.append(el("span", name, name === b.outlook.rating ? "on" : "")));
+    v.append(scale);
+    out.append(v);
+
+    const r = b.recommendations, recs = el("div", undefined, "recs");
+    recs.append(rec("Job title to advertise", el("div", r.job_title, "big")));
+    if (r.salary_band) {
+      const [range, note] = money(r.salary_band);
+      recs.append(rec("Salary band", el("div", range, "big"), note));
+    } else {
+      recs.append(rec("Salary band", el("div", "Not enough data", "big"), r.salary_band_note));
+    }
+    const chips = el("div", undefined, "chips");
+    r.top_skills.forEach((s) => chips.append(el("span", s)));
+    recs.append(rec("Skills to lead with", r.top_skills.length ? chips : el("div", "Not enough data", "big")));
+    const section = el("section", undefined, "block");
+    section.append(el("h3", "Recommendations"), recs);
+    out.append(section);
+
+    const sum = el("section", undefined, "block");
+    sum.append(el("h3", "Summary"), el("p", b.summary, "summary"));
+    out.append(sum);
+
+    const find = el("section", undefined, "block");
+    find.append(el("h3", "Key findings"));
+    const list = el("ul", undefined, "findings");
     b.insights.forEach((i) => {
-      const li = el("li", i.finding + " ");
-      li.append(el("span", `${i.confidence} confidence, ${i.evidence_postings} postings`, "tag"));
+      const li = el("li");
+      li.append(el("span", i.finding));
+      const conf = el("span", undefined, "conf");
+      const dots = el("span", undefined, "dots");
+      const level = { High: 3, Medium: 2, Low: 1 }[i.confidence];
+      for (let k = 1; k <= 3; k++) dots.append(el("i", undefined, k <= level ? "on" : ""));
+      conf.append(dots, `${i.confidence} confidence, ${i.evidence_postings} postings`);
+      li.append(conf);
       list.append(li);
     });
-    out.append(list);
+    find.append(list);
+    out.append(find);
   }
-  const n = b.run_notes;
-  out.append(el("h2", "How this brief was made"));
-  const notes = el("ul", undefined, "notes");
-  notes.append(el("li", `Adzuna lists ${n.adzuna_total_matches} matches; ${n.unique_postings_fetched} unique postings were read, ` +
-    `${n.postings_relevant} matched the role, ${n.salary_samples} published a salary.`));
-  n.assumptions.forEach((a) => notes.append(el("li", `Assumption: ${a}`)));
-  n.warnings.forEach((w) => notes.append(el("li", `Note: ${w}`)));
-  out.append(notes, el("p", "Jobs data by Adzuna (adzuna.com).", "notes"));
 
-  const actions = el("div", undefined, "actions");
-  const dl = (name, text, type) => {
+  const n = b.run_notes, notes = el("section", undefined, "block");
+  notes.append(el("h3", "How this brief was made"));
+  const ul = el("ul", undefined, "notes");
+  ul.append(el("li", `Adzuna lists ${n.adzuna_total_matches} matches. ${n.unique_postings_fetched} unique postings were read, ` +
+    `${n.postings_relevant} matched the role and ${n.salary_samples} published a salary.`));
+  n.questions_and_answers.forEach((q) => ul.append(el("li", `You were asked "${q.question}" and said "${q.answer || "no preference"}".`)));
+  n.assumptions.forEach((a) => ul.append(el("li", `Assumption: ${a}`)));
+  n.warnings.forEach((w) => ul.append(el("li", w)));
+  notes.append(ul);
+  out.append(notes);
+
+  const dl = el("div", undefined, "dl");
+  const file = (name, text, type) => {
     const a = el("a", `Download ${name}`);
     a.href = URL.createObjectURL(new Blob([text], { type }));
     a.download = name;
     return a;
   };
-  actions.append(dl("brief.json", JSON.stringify(b, null, 2), "application/json"),
-    dl("brief.md", run.markdown, "text/markdown"));
-  out.append(actions);
+  dl.append(file("brief.json", JSON.stringify(b, null, 2), "application/json"), file("brief.md", run.markdown, "text/markdown"));
+  out.append(dl, el("p", "Jobs data by Adzuna (adzuna.com).", "credit"));
   out.hidden = false;
-}
-
-function fail(e) {
-  setStatus(e.message, true);
-  $("go").disabled = false;
+  out.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 $("start").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   $("brief").hidden = true;
   $("ask").hidden = true;
+  $("error").hidden = true;
   $("go").disabled = true;
-  setStatus("Starting ...");
+  setStep("understand");
   try {
     const { run_id } = await api("/api/runs", { request: $("request").value.trim() });
     await poll(run_id);
-  } catch (e) { fail(e); return; }
-  $("go").disabled = false;
+  } catch (e) { showError(e.message); }
 });
+
+document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => {
+  $("request").value = b.dataset.example;
+  $("request").focus();
+}));
