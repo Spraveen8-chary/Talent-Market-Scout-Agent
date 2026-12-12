@@ -43,6 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("request", help='e.g. "Data Analyst, Bangalore"')
     parser.add_argument("--out", default="runs", help="folder for brief.json / brief.md (default: runs)")
     parser.add_argument("--answer", action="append", default=[], help="answer to a question, in order; repeatable")
+    parser.add_argument("--review-plan", action="store_true", help="show the search plan and ask before fetching")
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -52,10 +53,15 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     supplied = list(args.answer)
     try:
-        result = runner.start(args.request, debug=args.debug)
-        while result.status == "needs_input":
-            answers = [_ask(q, supplied) for q in result.questions]
-            result = runner.resume(result.thread_id, answers, debug=args.debug)
+        result = runner.start(args.request, debug=args.debug, review_plan=args.review_plan)
+        while result.status in ("needs_input", "needs_approval"):
+            if result.status == "needs_input":
+                answers = [_ask(q, supplied) for q in result.questions]
+                result = runner.resume(result.thread_id, answers, debug=args.debug)
+            else:
+                print(f"Search plan: {result.plan}")
+                feedback = _ask("Press Enter to run it, or type a change.", supplied)
+                result = runner.approve(result.thread_id, feedback, debug=args.debug)
     except (KeyboardInterrupt, EOFError):
         print("\nCancelled.")
         return 130

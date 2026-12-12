@@ -97,3 +97,29 @@ def test_resume_twice_does_not_rerun_clarify_side_effects():
     graph.invoke(Command(resume={"answers": ["Software", "State"]}), cfg)
     again = graph.get_state(cfg)
     assert not again.next  # finished; a second resume has nothing to continue
+
+
+def test_plan_review_pauses_then_runs_on_approval():
+    llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
+    graph, cfg = run(llm, make_postings(40))
+    paused = graph.invoke({"raw_request": "Data Analyst, Bangalore", "review_plan": True}, cfg)
+    assert paused["__interrupt__"][0].value["plan"]["title_variants"] == ["Data Analyst"]
+    assert "brief" not in paused  # nothing fetched before the person agrees
+    done = graph.invoke(Command(resume={"feedback": ""}), cfg)
+    assert done["brief"] is not None and llm.calls.count("SearchPlan") == 1
+
+
+def test_plan_feedback_makes_a_new_plan_then_asks_again():
+    llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
+    graph, cfg = run(llm, make_postings(40))
+    graph.invoke({"raw_request": "Data Analyst, Bangalore", "review_plan": True}, cfg)
+    again = graph.invoke(Command(resume={"feedback": "also search BI Analyst"}), cfg)
+    assert again["__interrupt__"][0].value["plan"] and llm.calls.count("SearchPlan") == 2
+    done = graph.invoke(Command(resume={"feedback": ""}), cfg)
+    assert done["brief"] is not None
+
+
+def test_plan_review_is_off_by_default():
+    llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
+    graph, cfg = run(llm, make_postings(40))
+    assert "__interrupt__" not in graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)

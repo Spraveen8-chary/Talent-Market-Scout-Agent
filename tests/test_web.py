@@ -55,3 +55,13 @@ def test_bad_input_and_unknown_run():
 def test_page_is_served_with_security_headers():
     r = client(CLEAR).get("/")
     assert r.status_code == 200 and "content-security-policy" in r.headers
+
+
+def test_plan_review_over_http():
+    c = client(CLEAR)
+    run_id = c.post("/api/runs", json={"request": "Data Analyst, Bangalore", "review_plan": True}).json()["run_id"]
+    body = wait(c, run_id, {"needs_approval", "error"})
+    assert body["status"] == "needs_approval" and body["plan"]["title_variants"]
+    assert c.post(f"/api/runs/{run_id}/answers", json={"answers": []}).status_code == 409
+    assert c.post(f"/api/runs/{run_id}/plan", json={"feedback": ""}).status_code == 202
+    assert wait(c, run_id, {"done", "error"})["status"] == "done"

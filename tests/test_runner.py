@@ -58,3 +58,12 @@ def test_unexpected_exception_becomes_a_short_error():
 
     result = Runner(Boom()).start("Data Analyst, Bangalore")
     assert result.status == "error" and "abc123" not in result.error
+
+
+def test_plan_review_returns_the_plan_then_finishes_on_approval():
+    r = runner([CLEAR])
+    first = r.start("Data Analyst, Bangalore", review_plan=True)
+    assert first.status == "needs_approval" and first.plan["title_variants"] == ["Engineer"]
+    done = r.approve(first.thread_id)
+    assert done.status == "done" and done.brief is not None
+    assert r.approve(first.thread_id).status == "error"  # nothing left to approve

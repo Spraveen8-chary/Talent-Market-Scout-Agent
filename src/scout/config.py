@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MAX_QUESTIONS = 3
 MAX_CLARIFY_ROUNDS = 2
+MAX_PLAN_REVISIONS = 2
 MIN_POSTINGS = 30
 MAX_BROADEN_ROUNDS = 2
 MAX_AGENT_TURNS_PER_ROUND = 4

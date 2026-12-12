@@ -14,6 +14,7 @@ from scout.config import (
     MAX_AGENT_TURNS_PER_ROUND,
     MAX_BROADEN_ROUNDS,
     MAX_CLARIFY_ROUNDS,
+    MAX_PLAN_REVISIONS,
     MAX_QUESTIONS,
     MAX_TOOL_CALLS_PER_ROUND,
     MIN_POSTINGS,
@@ -41,6 +42,10 @@ def route_after_intake(state) -> str:
     request = state.get("request")
     usable = request and request.role and request.location and request.country
     return "plan" if usable else "write_brief"
+
+
+def route_after_approval(state) -> str:
+    return "plan" if state.get("plan_feedback") else "fetch_agent"
 
 
 def route_after_fetch_agent(state) -> str:
@@ -115,9 +120,20 @@ def clarify(state) -> dict:
 def plan(state, deps: Deps) -> dict:
     request = state["request"]
     user = f"Request: {request.model_dump_json()}\nAnswers: {[q.model_dump() for q in state.get('qa', [])]}"
+    if state.get("plan_feedback"):
+        user += f"\nThe person reviewing the plan asked for this change: {state['plan_feedback']}"
     result: SearchPlan = deps.structured(SearchPlan).invoke(_msgs(prompts.PLAN_SYSTEM, user))
-    first = HumanMessage(f"Plan: {result.model_dump_json()}\nRun the searches now.")
-    return {"plan": result, "messages": [first], "agent_turns": 0}
+    first = HumanMessage(f"Plan: {result.model_dump_json()}\nRun the searches now.", id="plan")  # same id: replaces
+    return {"plan": result, "messages": [first], "agent_turns": 0, "plan_feedback": ""}
+
+
+def approve_plan(state) -> dict:
+    """Optional pause: show the search plan, let the person approve it or ask for a change."""
+    if not state.get("review_plan") or state.get("plan_revisions", 0) >= MAX_PLAN_REVISIONS:
+        return {}
+    payload = interrupt({"plan": state["plan"].model_dump()})
+    feedback = str(payload.get("feedback", "")).strip()[:300] if isinstance(payload, dict) else ""
+    return {"plan_feedback": feedback, "plan_revisions": state.get("plan_revisions", 0) + 1} if feedback else {}
 
 
 def fetch_agent(state, deps: Deps) -> dict:

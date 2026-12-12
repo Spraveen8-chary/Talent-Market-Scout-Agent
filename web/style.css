@@ -155,3 +155,11 @@ section.block { margin-top: 36px; }
 .card-foot .open:hover { text-decoration: underline; }
 @media (max-width: 900px) { .cards { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 620px) { .cards { grid-template-columns: 1fr; } .conf { align-items: flex-start; } }
+
+.review { display: block; margin-top: 14px; color: #c3d2e4; font-size: .95rem; cursor: pointer; }
+.review input { margin-right: 8px; accent-color: var(--blue); }
+.plan-view { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 14px 0 20px; }
+.plan-view dt { color: var(--muted, #5b6b7e); }
+.plan-view dd { margin: 0; font-weight: 600; }
+#plan input { display: block; width: 100%; box-sizing: border-box; margin: 8px 0 16px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: 8px; font: inherit; }

@@ -18,6 +18,7 @@
         <input id="request" maxlength="300" placeholder="Data Analyst, Bangalore" autocomplete="off" required>
         <button id="go" type="submit">Get the brief</button>
       </form>
+      <label class="review"><input id="review" type="checkbox"> Let me review the search plan before it runs</label>
       <p class="examples">
         <button type="button" class="chip" data-example="Data Analyst, Bangalore">Data Analyst, Bangalore</button>
         <button type="button" class="chip" data-example="Engineer, Texas">Engineer, Texas</button>
@@ -44,6 +45,14 @@
       <p class="muted">Your request could mean more than one thing. Leave a field empty if you have no preference.</p>
       <div id="questions"></div>
       <button type="submit" class="primary">Continue</button>
+    </form>
+
+    <form id="plan" class="ask" hidden>
+      <h2>Here is what the agent plans to search</h2>
+      <dl id="plan-view" class="plan-view"></dl>
+      <label for="feedback" class="muted">Want a change? Describe it, for example "also search BI Analyst". Leave empty to run as planned.</label>
+      <input id="feedback" maxlength="300" autocomplete="off">
+      <button type="submit" class="primary">Run the search</button>
     </form>
 
     <p id="error" class="error" role="alert" hidden></p>

@@ -64,6 +64,8 @@ async function poll(runId) {
       setStep(STEP_OF[run.stage] || "understand");
     } else if (run.status === "needs_input") {
       return showQuestions(runId, run.questions);
+    } else if (run.status === "needs_approval") {
+      return showPlan(runId, run.plan);
     } else if (run.status === "done") {
       $("progress").hidden = true;
       $("go").disabled = false;
@@ -103,6 +105,30 @@ function showQuestions(runId, questions) {
     } catch (e) { showError(e.message); }
   };
   box.querySelector("input").focus();
+}
+
+// ---- plan review (optional) ----
+function showPlan(runId, plan) {
+  $("progress").hidden = true;
+  const view = $("plan-view");
+  view.replaceChildren();
+  [["Job titles", plan.title_variants.join(", ")], ["Place", `${plan.where} (${plan.country.toUpperCase()})`],
+   ["Posted within", `${plan.max_days_old} days`], ["Target", `about ${plan.target_postings} postings`]]
+    .forEach(([k, v]) => view.append(el("dt", k), el("dd", v)));
+  const form = $("plan");
+  form.hidden = false;
+  $("feedback").value = "";
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const feedback = $("feedback").value.trim();
+    form.hidden = true;
+    setStep("understand");
+    try {
+      await api(`/api/runs/${runId}/plan`, { feedback });
+      await poll(runId);
+    } catch (e) { showError(e.message); }
+  };
+  $("feedback").focus();
 }
 
 // ---- brief ----
@@ -309,11 +335,12 @@ $("start").addEventListener("submit", async (ev) => {
   document.body.classList.add("active");
   $("brief").hidden = true;
   $("ask").hidden = true;
+  $("plan").hidden = true;
   $("error").hidden = true;
   $("go").disabled = true;
   setStep("understand");
   try {
-    const { run_id } = await api("/api/runs", { request: $("request").value.trim() });
+    const { run_id } = await api("/api/runs", { request: $("request").value.trim(), review_plan: $("review").checked });
     await poll(run_id);
   } catch (e) { showError(e.message); }
 });

@@ -86,6 +86,9 @@ class ScoutState(TypedDict, total=False):
     qa: Annotated[list[QA], operator.add]
     clarify_rounds: int
     plan: SearchPlan | None
+    review_plan: bool
+    plan_feedback: str
+    plan_revisions: int
     messages: Annotated[list, add_messages]
     agent_turns: int
     fetch_attempts: int

@@ -22,6 +22,11 @@ CSP = "default-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 
 
 class NewRun(BaseModel):
     request: str = Field(min_length=3, max_length=MAX_REQUEST_CHARS)
+    review_plan: bool = False
+
+
+class PlanReply(BaseModel):
+    feedback: str = Field(default="", max_length=300)
 
 
 class Answers(BaseModel):
@@ -60,7 +65,8 @@ def create_app(runner: Runner) -> FastAPI:
             runs[run_id]["stage"] = name
 
         result = call(on_node)
-        view = {"status": result.status, "stage": "", "questions": result.questions, "error": result.error}
+        view = {"status": result.status, "stage": "", "questions": result.questions, "plan": result.plan,
+                "error": result.error}  # fmt: skip
         if result.status == "done":
             postings = (result.state or {}).get("postings", [])
             view["brief"] = result.brief
@@ -93,7 +99,8 @@ def create_app(runner: Runner) -> FastAPI:
                 raise HTTPException(429, "Busy. Please try again in a minute.")
             run_id = runner.new_thread_id()
             runs[run_id] = {"status": "running"}
-        submit(run_id, lambda cb: runner.start(body.request, thread_id=run_id, on_node=cb))
+        submit(run_id, lambda cb: runner.start(
+            body.request, thread_id=run_id, on_node=cb, review_plan=body.review_plan))  # fmt: skip
         return {"run_id": run_id}
 
     @app.post("/api/runs/{run_id}/answers", status_code=202)
@@ -106,6 +113,18 @@ def create_app(runner: Runner) -> FastAPI:
                 raise HTTPException(409, "This run is not waiting for answers.")
             run["status"] = "running"
         submit(run_id, lambda cb: runner.resume(run_id, body.answers, on_node=cb))
+        return {"run_id": run_id}
+
+    @app.post("/api/runs/{run_id}/plan", status_code=202)
+    def reply_to_plan(run_id: str, body: PlanReply):
+        with lock:
+            run = runs.get(run_id)
+            if run is None:
+                raise HTTPException(404, "Unknown run.")
+            if run["status"] != "needs_approval":
+                raise HTTPException(409, "This run is not waiting for a plan review.")
+            run["status"] = "running"
+        submit(run_id, lambda cb: runner.approve(run_id, body.feedback, on_node=cb))
         return {"run_id": run_id}
 
     @app.get("/api/runs/{run_id}")
