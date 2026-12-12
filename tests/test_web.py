@@ -32,7 +32,7 @@ def test_clear_request_runs_to_done_and_returns_markdown():
     body = wait(c, run_id, {"done", "error"})
     assert body["status"] == "done"
     assert body["brief"]["role"] and "At a glance" in body["markdown"]
-    assert all(v["url"].startswith("https://") for v in body["evidence"].values())
+    assert body["postings"] and all(c["url"].startswith("https://") for c in body["postings"])
     assert "skills.top" in body["stats"]["stats"] and body["stats"]["currency"]
 
 

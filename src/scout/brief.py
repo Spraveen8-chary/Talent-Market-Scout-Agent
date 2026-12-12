@@ -127,6 +127,7 @@ def assemble_brief(
             used.add(t.evidence_key)
 
     summary = _sentences_ok(draft.summary, everything)
+    summary = " ".join(re.split(r"(?<=[.!?])\s+", summary)[:3])  # the brief asks for 2 to 3 sentences
     if summary != draft.summary.strip():
         warnings.append("Part of the summary was removed because its numbers did not match the data.")
     summary = (
@@ -208,7 +209,7 @@ def assemble_brief(
             adzuna_total_matches=adzuna_total,
             unique_postings_fetched=len(postings),
             postings_relevant=stats.relevant_postings,
-            salary_samples=stats.stats["pay.median"].n if "pay.median" in stats.stats else 0,
+            salary_samples=stats.stats["pay.samples"].value,
             assumptions=[n.text for n in notes if n.kind == "assumption"],
             warnings=warnings,
             generated_at=now,

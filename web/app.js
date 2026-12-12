@@ -8,27 +8,39 @@ const STEP_OF = {
 const ORDER = ["understand", "find", "read", "compute", "write"];
 const MESSAGES = {
   understand: "Understanding your request",
-  find: "Fetching live job postings (this part is paced to respect the jobs API)",
+  find: "Fetching live job postings (paced to respect the jobs API)",
   read: "Reading each posting for relevance and skills",
   compute: "Computing counts and salary figures",
   write: "Writing the brief and checking every number against the data",
 };
+const LIMITED = 30; // below this many relevant postings the brief is directional
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
+  if (text !== undefined && text !== null) e.textContent = text;
   if (cls) e.className = cls;
   return e;
+}
+function link(text, url, cls) {
+  const a = el("a", text, cls);
+  if (/^https:\/\//.test(url)) a.href = url; // never javascript: or other schemes
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
 }
 async function api(path, body) {
   const res = await fetch(path, body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Please enter a role and a place, for example \"Data Analyst, Bangalore\".");
+  if (!res.ok) {
+    throw new Error(typeof data.detail === "string" ? data.detail
+      : "Enter a role and a place, for example \"Data Analyst, Bangalore\".");
+  }
   return data;
 }
 
+// ---- progress ----
 function setStep(step) {
   $("progress").hidden = false;
   const at = ORDER.indexOf(step);
@@ -40,9 +52,8 @@ function setStep(step) {
 }
 function showError(message) {
   $("progress").hidden = true;
-  const box = $("error");
-  box.textContent = message;
-  box.hidden = false;
+  $("error").textContent = message;
+  $("error").hidden = false;
   $("go").disabled = false;
 }
 
@@ -58,12 +69,13 @@ async function poll(runId) {
       $("go").disabled = false;
       return showBrief(run);
     } else {
-      throw new Error(run.error || "The run failed. Please try again.");
+      throw new Error(run.error || "The run failed. Try again in a minute.");
     }
     await new Promise((r) => setTimeout(r, 1200));
   }
 }
 
+// ---- clarifying questions ----
 function showQuestions(runId, questions) {
   $("progress").hidden = true;
   const box = $("questions");
@@ -93,29 +105,26 @@ function showQuestions(runId, questions) {
   box.querySelector("input").focus();
 }
 
-const nf = (cur) => new Intl.NumberFormat(cur === "INR" ? "en-IN" : "en-US");
+// ---- brief ----
+const fmtFor = (cur) => new Intl.NumberFormat(cur === "INR" ? "en-IN" : "en-US", { maximumFractionDigits: 0 });
 
-function bars(title, rows, label, green) {
+function bars(title, rows, label, { percent = false, green = false } = {}) {
   const box = el("div");
   box.append(el("h3", title));
-  if (!rows.length) { box.append(el("p", "Not enough data.", "none")); return box; }
-  const max = Math.max(...rows.map((r) => r.count));
+  if (!rows.length) { box.append(el("p", "Not enough postings to show this.", "none")); return box; }
+  const max = percent ? 100 : Math.max(...rows.map((r) => r.count));
   const ul = el("ul", undefined, green ? "bars green" : "bars");
   rows.forEach((r) => {
     const li = el("li"), row = el("div", undefined, "row");
-    row.append(el("span", label(r)), el("b", String(r.count)));
+    row.append(el("span", label(r)), el("b", percent ? `${r.count}%` : String(r.count)));
     const track = el("div", undefined, "track"), fill = el("div", undefined, "fill");
-    fill.style.width = `${Math.max(4, (r.count / max) * 100)}%`;
+    fill.style.width = `${Math.max(3, (r.count / max) * 100)}%`;
     track.append(fill);
     li.append(row, track);
     ul.append(li);
   });
   box.append(ul);
   return box;
-}
-
-function share(label, value) {
-  return { label, count: Math.round(value * 100) };
 }
 
 function kpi(value, label) {
@@ -132,36 +141,64 @@ function rec(title, content, note) {
 }
 
 function salaryRec(r, stat, cur) {
-  const fmt = nf(cur);
-  if (!r.salary_band) return rec("Salary band", el("div", "Not enough data", "big"), r.salary_band_note);
-  const band = r.salary_band, box = el("div");
+  if (!r.salary_band) {
+    const samples = stat["pay.samples"] ? stat["pay.samples"].value : 0;
+    return rec("Salary band", el("div", "Too few salaries", "big muted-big"),
+      `Only ${samples} posting${samples === 1 ? "" : "s"} published a usable salary; a band needs at least 5.`);
+  }
+  const fmt = fmtFor(cur), band = r.salary_band, box = el("div");
   box.append(el("div", `${fmt.format(band.low)} to ${fmt.format(band.high)}`, "big"));
   const median = stat["pay.median"] && stat["pay.median"].value;
   if (median) {
-    const top = band.high * 1.2, pos = (v) => `${Math.min(100, (v / top) * 100)}%`;
+    const top = band.high * 1.25, pos = (v) => Math.min(100, (v / top) * 100);
     const track = el("div", undefined, "range"), fill = el("div", undefined, "band"), mid = el("div", undefined, "med");
-    fill.style.left = pos(band.low);
-    fill.style.width = `${((band.high - band.low) / top) * 100}%`;
-    mid.style.left = pos(median);
+    fill.style.left = `${pos(band.low)}%`;
+    fill.style.width = `${pos(band.high) - pos(band.low)}%`;
+    mid.style.left = `${pos(median)}%`;
     track.append(fill, mid);
-    const lab = el("div", undefined, "range-lab");
-    lab.append(el("span", "0"), el("span", `median ${fmt.format(Math.round(median))}`));
-    box.append(track, lab);
+    box.append(track, el("div", `Median ${fmt.format(median)}`, "range-lab"));
   }
-  return rec("Salary band", box, `${band.currency} per year, middle half of ${band.sample_size} postings that list pay.`);
+  return rec("Salary band", box, `${band.currency} a year, middle half of ${band.sample_size} postings that list pay.`);
+}
+
+function postingCard(p, cur) {
+  const card = el("li", undefined, "card");
+  card.append(link(p.title, p.url, "card-title"));
+  const meta = el("p", undefined, "card-meta");
+  meta.append(el("span", p.company || "Employer not named"));
+  if (p.location) meta.append(el("span", p.location));
+  card.append(meta);
+  const foot = el("div", undefined, "card-foot");
+  if (p.salary) {
+    const f = fmtFor(cur), [lo, hi] = p.salary;
+    foot.append(el("span", lo === hi ? f.format(lo) : `${f.format(lo)} to ${f.format(hi)}`, "pay"));
+  }
+  if (p.posted) foot.append(el("span", `Posted ${new Date(p.posted).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`, "date"));
+  foot.append(link("Open posting", p.url, "open"));
+  card.append(foot);
+  return card;
+}
+
+function section(title, ...children) {
+  const s = el("section", undefined, "block");
+  s.append(el("h3", title, "section-title"), ...children);
+  return s;
 }
 
 function showBrief(run) {
   const b = run.brief, out = $("brief"), n = b.run_notes;
   const stat = (run.stats && run.stats.stats) || {}, cur = (run.stats && run.stats.currency) || "USD";
+  const fmt = fmtFor(cur);
   out.replaceChildren();
 
+  // heading
   const head = el("div", undefined, "report-head"), title = el("div");
   title.append(el("h2", `${b.role}${b.location ? ", " + b.location : ""}`));
-  title.append(el("p", `Based on ${n.unique_postings_fetched} postings read from Adzuna`));
+  title.append(el("p", b.no_data ? "No postings could be analysed."
+    : `${n.postings_relevant} relevant postings out of ${n.unique_postings_fetched} read from Adzuna`));
   const dl = el("div", undefined, "dl");
   const file = (name, text, type) => {
-    const a = el("a", `Download ${name}`);
+    const a = el("a", name);
     a.href = URL.createObjectURL(new Blob([text], { type }));
     a.download = name;
     return a;
@@ -171,104 +208,102 @@ function showBrief(run) {
   out.append(head);
 
   if (b.no_data) {
-    const v = el("div", undefined, "verdict");
+    const v = el("div", undefined, "verdict none");
     const lead = el("div", undefined, "lead");
     lead.append(el("p", "No market data", "rating"), el("p", b.summary, "reason"));
     v.append(lead);
     out.append(v);
   } else {
+    // verdict + headline numbers
     const kind = { "Favourable": "fav", "Competitive": "comp", "Hard to fill": "hard" }[b.outlook.rating];
     const v = el("div", undefined, `verdict ${kind}`), lead = el("div", undefined, "lead");
-    lead.append(el("p", b.outlook.rating, "rating"), el("p", b.outlook.reason, "reason"));
+    lead.append(el("p", "Hiring outlook", "kicker"), el("p", b.outlook.rating, "rating"), el("p", b.outlook.reason, "reason"));
     const scale = el("div", undefined, "scale");
     ["Hard to fill", "Competitive", "Favourable"].forEach((x) => scale.append(el("span", x, x === b.outlook.rating ? "on" : "")));
     lead.append(scale);
-    const kp = el("div", undefined, "kpis"), fmt = nf(cur);
+    if (n.postings_relevant < LIMITED) {
+      lead.append(el("p", `Based on only ${n.postings_relevant} relevant postings, so treat it as directional.`, "limited"));
+    }
+    const samples = stat["pay.samples"] ? stat["pay.samples"].value : 0;
+    const kp = el("div", undefined, "kpis");
     kp.append(
       kpi(String(n.postings_relevant), "relevant postings"),
-      kpi(stat["demand.distinct_employers"] ? String(stat["demand.distinct_employers"].value) : "-", "employers hiring"),
-      kpi(stat["pay.median"] ? fmt.format(Math.round(stat["pay.median"].value)) : "n/a", `median pay, ${cur} a year`),
-      kpi(stat["pay.disclosure_share"] ? `${Math.round(stat["pay.disclosure_share"].value * 100)}%` : "-", "postings that show pay"),
+      kpi(String(stat["demand.distinct_employers"] ? stat["demand.distinct_employers"].value : 0), "employers hiring"),
+      stat["pay.median"]
+        ? kpi(fmt.format(stat["pay.median"].value), `median pay, ${cur} a year`)
+        : kpi(String(samples), samples === 1 ? "posting lists a usable salary" : "postings list a usable salary"),
+      kpi(`${Math.round((stat["pay.disclosure_share"] ? stat["pay.disclosure_share"].value : 0) * 100)}%`, "of postings show pay"),
     );
     v.append(lead, kp);
     out.append(v);
 
+    // recommendations
     const r = b.recommendations, recs = el("div", undefined, "recs");
     const chips = el("div", undefined, "chips");
     r.top_skills.forEach((x) => chips.append(el("span", x)));
     recs.append(
-      rec("Job title to advertise", el("div", r.job_title, "big")),
+      rec("Job title to advertise", el("div", r.job_title, "big"), "The most common title in matching postings."),
       salaryRec(r, stat, cur),
-      rec("Skills to lead with", r.top_skills.length ? chips : el("div", "Not enough data", "big"),
-        "Most often named in the postings."),
+      rec("Skills to lead with", r.top_skills.length ? chips : el("div", "Too few skills named", "big muted-big"),
+        r.top_skills.length ? "Named most often in the postings." : "Posting snippets rarely list skills for this role."),
     );
-    const s1 = el("section", undefined, "block");
-    s1.append(el("h3", "Recommendations"), recs);
-    out.append(s1);
+    out.append(section("Recommendations", recs));
 
-    const charts = el("div", undefined, "charts");
+    // charts
     const sk = stat["skills.top"] ? stat["skills.top"].value.filter((x) => x.count >= 2).slice(0, 6) : [];
     const em = stat["demand.top_employers"] ? stat["demand.top_employers"].value : [];
     const fresh = [];
-    if (stat["demand.recent_7d_share"]) fresh.push(share("Posted in the last 7 days", stat["demand.recent_7d_share"].value));
-    if (stat["demand.recent_30d_share"] && stat["demand.recent_30d_share"].value < 0.99) fresh.push(share("Posted in the last 30 days", stat["demand.recent_30d_share"].value));
+    const s7 = stat["demand.recent_7d_share"], s30 = stat["demand.recent_30d_share"];
+    if (s7) fresh.push({ label: "Last 7 days", count: Math.round(s7.value * 100) });
+    if (s30 && s30.value < 0.99) fresh.push({ label: "Last 30 days", count: Math.round(s30.value * 100) });
+    const charts = el("div", undefined, "charts");
     charts.append(
       bars("Skills named in postings", sk, (x) => x.skill),
-      bars("Employers hiring most", em, (x) => x.employer, true),
-      bars("How fresh the postings are (%)", fresh, (x) => x.label),
+      bars("Employers hiring most", em, (x) => x.employer, { green: true }),
+      bars("Share of postings that are new", fresh, (x) => x.label, { percent: true }),
     );
-    const s2 = el("section", undefined, "block");
-    s2.append(el("h3", "What the postings show"), charts);
-    out.append(s2);
+    out.append(section("What the postings show", charts));
 
-    const s3 = el("section", undefined, "block two"), left = el("div"), right = el("div");
-    left.append(el("h3", "Summary"), el("p", b.summary, "summary"));
-    right.append(el("h3", "Key findings"));
+    // summary + findings
+    const two = el("div", undefined, "two"), left = el("div"), right = el("div");
+    left.append(el("h3", "Summary", "section-title"), el("p", b.summary, "summary"));
+    right.append(el("h3", "Key findings", "section-title"));
     const list = el("ul", undefined, "findings");
-    const evidence = run.evidence || {};
     b.insights.forEach((i) => {
-      const li = el("li"), text = el("div");
-      text.append(el("span", i.finding));
-      const links = i.evidence_posting_ids.slice(0, 3).filter((id) => evidence[id]);
-      if (links.length) {
-        const ex = el("div", "Examples: ", "examples-line");
-        links.forEach((id, k) => {
-          const a = el("a", evidence[id].title);
-          a.href = evidence[id].url;
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          ex.append(a);
-          if (k < links.length - 1) ex.append(document.createTextNode(", "));
-        });
-        text.append(ex);
-      }
-      li.append(text);
-      const conf = el("span", undefined, "conf"), dots = el("span", undefined, "dots");
-      const level = { High: 3, Medium: 2, Low: 1 }[i.confidence];
-      for (let k = 1; k <= 3; k++) dots.append(el("i", undefined, k <= level ? "on" : ""));
-      conf.append(dots, `${i.confidence} confidence, ${i.evidence_postings} postings`);
+      const li = el("li");
+      li.append(el("span", i.finding, "finding"));
+      const conf = el("span", undefined, `conf ${i.confidence.toLowerCase()}`);
+      conf.append(el("b", i.confidence), el("span", `${i.evidence_postings} postings`));
       li.append(conf);
       list.append(li);
     });
     right.append(list);
-    s3.append(left, right);
-    out.append(s3);
+    two.append(left, right);
+    const block = el("section", undefined, "block");
+    block.append(two);
+    out.append(block);
+
+    // postings behind the brief
+    if (run.postings && run.postings.length) {
+      const cards = el("ul", undefined, "cards");
+      run.postings.forEach((p) => cards.append(postingCard(p, cur)));
+      out.append(section("Postings behind these findings", cards));
+    }
   }
 
-  const notes = el("section", undefined, "block");
-  notes.append(el("h3", "How this brief was made"));
+  // run notes
   const ul = el("ul", undefined, "notes");
-  ul.append(el("li", `Adzuna lists ${n.adzuna_total_matches} matches. ${n.unique_postings_fetched} unique postings were read, ` +
-    `${n.postings_relevant} matched the role and ${n.salary_samples} published a salary.`));
-  n.questions_and_answers.forEach((q) => ul.append(el("li", `You were asked "${q.question}" and said "${q.answer || "no preference"}".`)));
+  ul.append(el("li", `Adzuna lists ${n.adzuna_total_matches} matches. ${n.unique_postings_fetched} unique postings were read, `
+    + `${n.postings_relevant} matched the role and ${n.salary_samples} published a usable salary.`));
+  n.questions_and_answers.forEach((q) => ul.append(el("li", `Asked: "${q.question}" Answer: "${q.answer || "no preference"}".`)));
   n.assumptions.forEach((a) => ul.append(el("li", `Assumption: ${a}`)));
   n.warnings.forEach((w) => ul.append(el("li", w)));
-  notes.append(ul);
-  out.append(notes, el("p", "Jobs data by Adzuna (adzuna.com).", "credit"));
+  out.append(section("How this brief was made", ul), el("p", "Jobs data by Adzuna (adzuna.com).", "credit"));
   out.hidden = false;
   out.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+// ---- start ----
 $("start").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   document.body.classList.add("active");

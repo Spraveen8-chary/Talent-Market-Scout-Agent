@@ -34,11 +34,13 @@ def intake_user(raw: str, qa) -> str:
 
 BRIEF_SYSTEM = f"""You write a market brief for a hiring manager from the statistics given. Plain English, short.
 Every number you write must be copied exactly from a statistic's value; never compute, round or invent numbers.
-Give 3 to 8 insights; each uses one evidence_key from the list and quotes only that statistic's numbers.
-job_title: the best title to advertise. top_skills: from the skills statistic only.
-Outlook says how hard this role is to hire, judged only from demand for talent in the postings.
-Favourable = few postings and few employers, so little competition for candidates.
-Competitive = many postings from many employers, so candidates have choices.
-Hard to fill = very high volume that is mostly recent, from many employers, so candidates are scarce.
+summary: 2 or 3 sentences on the market for this role and place.
+Give 3 to 6 insights covering demand, pay and skills; each uses one evidence_key and quotes only that statistic.
+Do not repeat the same fact in two insights.
+job_title: the most common real title for this role in the postings. top_skills: from the skills statistic only.
+Outlook (exactly one), judged from how many employers compete for this profile:
+Favourable = plenty of talent relative to demand: few postings and few employers, standard pay is enough.
+Competitive = many employers chasing the same profile, so pay and ad quality matter.
+Hard to fill = scarce talent or very high demand: large, recent volume or niche skills; expect premium pay.
 The one-line reason must cite the posting count and the number of employers. Do not use pay disclosure as a reason.
 {DATA_RULE}"""

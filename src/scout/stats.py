@@ -171,6 +171,8 @@ def build_stats(
     pay = salary_summary(relevant, currency)
     add("pay.disclosure_share", "compensation", "Postings showing pay", pay["disclosure_share"],
         f"{_pct(pay['disclosure_share'])} of postings show a salary", n)  # fmt: skip
+    add("pay.samples", "compensation", "Postings with a usable salary", pay["n"],
+        f"{pay['n']} postings show a usable salary", n)  # fmt: skip
     if pay["median"] is not None:
         add("pay.median", "compensation", "Median annual salary", pay["median"],
             format_money(pay["median"], currency), pay["n"])  # fmt: skip

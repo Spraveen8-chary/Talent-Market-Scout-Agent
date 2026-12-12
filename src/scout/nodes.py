@@ -199,7 +199,8 @@ def write_brief(state, deps: Deps) -> dict:
         return {"brief": no_data_brief(request, **common).model_dump(mode="json")}
     stats = state["stats"]
     extractions = state.get("extractions", [])
-    facts = "\n".join(f"{s.key} | {s.label} | {s.display} | n={s.n}" for s in stats.stats.values())
+    shown = [s for s in stats.stats.values() if not (s.key == "demand.recent_30d_share" and s.value >= 0.99)]
+    facts = "\n".join(f"{s.key} | {s.label} | {s.display} | n={s.n}" for s in shown)  # 100% in 30 days says nothing
     user = f"Request: {request.model_dump_json()}\nStatistics (key | label | value | postings):\n{facts}"
     draft: BriefDraft = deps.structured(BriefDraft).invoke(_msgs(prompts.BRIEF_SYSTEM, user))
     if problems := check_draft(draft, stats):  # one repair round; assemble_brief drops whatever is still wrong

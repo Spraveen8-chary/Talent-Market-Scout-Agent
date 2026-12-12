@@ -203,3 +203,21 @@ def test_job_title_not_seen_in_postings_is_replaced_and_reported():
 def test_job_title_seen_in_postings_or_matching_the_request_is_kept():
     assert build("data analyst 3").recommendations.job_title == "data analyst 3"
     assert build("Data Analyst").recommendations.job_title == "Data Analyst"
+
+
+def test_salary_count_is_reported_even_below_the_band_threshold():
+    postings, ex, stats = market(3)  # 3 salaries: too few for a band, but they still count
+    brief = assemble_brief(
+        draft(), stats, postings, ex, REQ, notes=[], qa=[], plan=None, fetch_rounds=1, adzuna_total=3, now=TODAY
+    )
+    assert brief.recommendations.salary_band is None
+    assert brief.run_notes.salary_samples == 3
+
+
+def test_summary_is_cut_to_three_sentences():
+    long = draft(summary="One. Two. Three. Four.")
+    postings, ex, stats = market()
+    brief = assemble_brief(
+        long, stats, postings, ex, REQ, notes=[], qa=[], plan=None, fetch_rounds=1, adzuna_total=3, now=TODAY
+    )
+    assert brief.summary == "One. Two. Three."

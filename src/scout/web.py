@@ -16,6 +16,7 @@ from scout.runner import Runner
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 MAX_RUNNING = 3
+MAX_KEPT = 100
 CSP = "default-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'"
 
 
@@ -25,6 +26,27 @@ class NewRun(BaseModel):
 
 class Answers(BaseModel):
     answers: list[str] = Field(max_length=3)
+
+
+def sample_postings(brief: dict, postings: list, limit: int = 6) -> list[dict]:
+    """The postings behind the findings, for the evidence cards. Only https links are passed on."""
+    by_id = {p.id: p for p in postings}
+    ids = dict.fromkeys(i for ins in brief.get("insights", []) for i in ins["evidence_posting_ids"])
+    cards = []
+    for i in ids:
+        p = by_id.get(i)
+        if p is None or not p.url.startswith("https://"):
+            continue
+        pay = None
+        if p.salary_min and not p.salary_is_predicted:
+            pay = [p.salary_min, p.salary_max or p.salary_min]
+        cards.append({
+            "title": p.title, "company": p.company, "location": p.location, "url": p.url,
+            "posted": p.created.date().isoformat() if p.created else None, "salary": pay,
+        })  # fmt: skip
+        if len(cards) == limit:
+            break
+    return cards
 
 
 def create_app(runner: Runner) -> FastAPI:
@@ -43,17 +65,14 @@ def create_app(runner: Runner) -> FastAPI:
             postings = (result.state or {}).get("postings", [])
             view["brief"] = result.brief
             stats = (result.state or {}).get("stats")
-            by_id = {p.id: p for p in postings}
-            ids = {i for ins in result.brief["insights"] for i in ins["evidence_posting_ids"][:3]}
-            view["evidence"] = {
-                i: {"title": by_id[i].title, "url": by_id[i].url}
-                for i in ids
-                if i in by_id and by_id[i].url.startswith("https://")
-            }
+            view["postings"] = sample_postings(result.brief, postings)
             view["stats"] = stats.model_dump(mode="json") if stats else None
             view["markdown"] = to_markdown(MarketBrief.model_validate(result.brief), postings)
         with lock:
             runs[run_id].update(view)
+            finished = [k for k, r in runs.items() if r["status"] in ("done", "error")]
+            for k in finished[:-MAX_KEPT]:  # ponytail: in-memory views, MongoDB keeps the checkpoints
+                runs.pop(k, None)
 
     def submit(run_id: str, call):
         runs[run_id].update(status="running", stage="")

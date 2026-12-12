@@ -53,7 +53,12 @@ class FakeLLM:
 
 
 def make_postings(n: int, prefix: str = "p") -> list[Posting]:
-    return [Posting(id=f"{prefix}{i}", title=f"Data Analyst {i}", company=f"Co{i % 7}") for i in range(n)]
+    return [
+        Posting(
+            id=f"{prefix}{i}", title=f"Data Analyst {i}", company=f"Co{i % 7}", url=f"https://example.com/{prefix}{i}"
+        )
+        for i in range(n)
+    ]
 
 
 def fake_search_tool(postings: list[Posting]):
