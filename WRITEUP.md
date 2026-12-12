@@ -41,6 +41,13 @@ command line or the web page sends the answers back with `Command(resume={"answe
 After two rounds the agent proceeds with its best reading and records the assumptions in the run notes. Code before
 `interrupt()` has no side effects, because LangGraph re-runs the node from the top on resume.
 
+A second, optional pause shows the search plan (titles, place, days back, target) before anything is fetched. The
+person approves it, or types a change such as "also search BI Analyst", and the agent writes a new plan and asks
+again, up to twice. It is off by default (`--review-plan` on the command line, a checkbox on the page).
+
+A LangGraph `Store` keeps the country and currency from a person's last run, keyed by a random id the browser
+generates. When a later request does not make the country clear, `intake` fills it in and adds a run note saying so.
+
 ## Failure modes
 
 - **Skills are undercounted.** Adzuna returns short description snippets, not full job descriptions, so many skills
@@ -59,8 +66,7 @@ After two rounds the agent proceeds with its best reading and records the assump
 
 ## What's next
 
-1. A second pause to approve or edit the search plan before fetching.
-2. A LangGraph `Store` that remembers preferences such as currency and country across runs.
-3. Full job descriptions (from the posting page, where the terms allow it) for better skill counts.
-4. A supply signal, such as candidate counts from a resume database, to judge the outlook from both sides.
-5. A small evaluation set of requests with checked answers, run on every change to the prompts.
+1. A database-backed `Store`. The saved preferences live in memory, so they last until the server restarts.
+2. Full job descriptions (from the posting page, where the terms allow it) for better skill counts.
+3. A supply signal, such as candidate counts from a resume database, to judge the outlook from both sides.
+4. A small evaluation set of requests with checked answers, run on every change to the prompts.

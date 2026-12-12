@@ -18,12 +18,12 @@ from scout.outputs import save_run
 from scout.runner import Runner
 
 
-def build_runner(checkpointer=None) -> Runner:
+def build_runner(checkpointer=None, store=None) -> Runner:
     settings = load_settings()
     structured, fetch_llm_for = build_llms(settings)
     tool = make_search_tool(AdzunaClient(settings.adzuna_app_id, settings.adzuna_app_key.get_secret_value()))
     fetch = fetch_llm_for(tool)
-    deps = Deps(structured=structured, fetch_llm=fetch.invoke, search_tool=tool)
+    deps = Deps(structured=structured, fetch_llm=fetch.invoke, search_tool=tool, store=store)
     logging.basicConfig(level=settings.log_level)
     for noisy in ("httpx", "httpx2", "httpcore", "google_genai"):  # their INFO lines contain request URLs with keys
         logging.getLogger(noisy).setLevel(logging.WARNING)

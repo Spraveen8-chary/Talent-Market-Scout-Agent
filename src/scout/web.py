@@ -23,6 +23,7 @@ CSP = "default-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 
 class NewRun(BaseModel):
     request: str = Field(min_length=3, max_length=MAX_REQUEST_CHARS)
     review_plan: bool = False
+    user_id: str | None = Field(default=None, max_length=64, pattern=r"^[\w-]+$")  # random id from the browser
 
 
 class PlanReply(BaseModel):
@@ -100,7 +101,8 @@ def create_app(runner: Runner) -> FastAPI:
             run_id = runner.new_thread_id()
             runs[run_id] = {"status": "running"}
         submit(run_id, lambda cb: runner.start(
-            body.request, thread_id=run_id, on_node=cb, review_plan=body.review_plan))  # fmt: skip
+            body.request, thread_id=run_id, on_node=cb,
+            review_plan=body.review_plan, user_id=body.user_id))  # fmt: skip
         return {"run_id": run_id}
 
     @app.post("/api/runs/{run_id}/answers", status_code=202)

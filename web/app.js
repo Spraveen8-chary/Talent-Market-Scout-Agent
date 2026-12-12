@@ -330,6 +330,11 @@ function showBrief(run) {
 }
 
 // ---- start ----
+function userId() { // random, stays in this browser; lets the server remember your country between runs
+  let id = localStorage.getItem("scout_user");
+  if (!id) { id = crypto.randomUUID(); localStorage.setItem("scout_user", id); }
+  return id;
+}
 $("start").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   document.body.classList.add("active");
@@ -340,7 +345,7 @@ $("start").addEventListener("submit", async (ev) => {
   $("go").disabled = true;
   setStep("understand");
   try {
-    const { run_id } = await api("/api/runs", { request: $("request").value.trim(), review_plan: $("review").checked });
+    const { run_id } = await api("/api/runs", { request: $("request").value.trim(), review_plan: $("review").checked, user_id: userId() });
     await poll(run_id);
   } catch (e) { showError(e.message); }
 });

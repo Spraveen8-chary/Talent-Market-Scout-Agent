@@ -34,7 +34,7 @@ class Runner:
 
     def start(
         self, request_text: str, *, thread_id: str | None = None, debug: bool = False, on_node=None,
-        review_plan: bool = False,
+        review_plan: bool = False, user_id: str | None = None,
     ) -> RunResult:  # fmt: skip
         thread_id = thread_id or self.new_thread_id()
         text = (request_text or "").strip()
@@ -42,7 +42,10 @@ class Runner:
             return RunResult(
                 "error", thread_id, error=f"Please enter a request of 3 to {MAX_REQUEST_CHARS} characters."
             )
-        return self._run({"raw_request": text, "review_plan": review_plan}, thread_id, debug, on_node)
+        state = {"raw_request": text, "review_plan": review_plan}
+        if user_id:
+            state["user_id"] = user_id
+        return self._run(state, thread_id, debug, on_node)
 
     def resume(self, thread_id: str, answers, *, debug: bool = False, on_node=None) -> RunResult:
         return self._continue(thread_id, {"answers": answers}, debug, on_node)

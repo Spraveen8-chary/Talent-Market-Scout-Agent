@@ -205,6 +205,5 @@ In order of value for effort:
 
 The web app, the deployed link and the persistent checkpointer are now in scope ([PRD §6.2](00-PRD.md#62-in-scope-added-requirements)). Still future work:
 
-1. A second pause where the user approves or edits the search plan before fetching.
-2. Long-term memory with a LangGraph `Store`: remember preferences such as currency across runs.
-3. A second data source for candidate supply, to make the hiring outlook evidence-based on both sides.
+1. A database-backed `Store`. The plan-approval pause and the in-memory `Store` for saved preferences are built.
+2. A second data source for candidate supply, to make the hiring outlook evidence-based on both sides.

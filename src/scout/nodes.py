@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import Any
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.types import Send, interrupt
@@ -23,6 +24,7 @@ from scout.models import (
     QA,
     BatchExtraction,
     BriefDraft,
+    HiringRequest,
     IntakeResult,
     Note,
     PostingExtraction,
@@ -84,6 +86,7 @@ class Deps:
     structured: Callable  # schema -> object with .invoke(messages)
     fetch_llm: Callable  # messages -> AIMessage (model with search_jobs bound)
     search_tool: object
+    store: Any = None  # LangGraph Store for saved preferences; None turns the feature off
     today: Callable = field(default=lambda: datetime.now(UTC))
 
 
@@ -91,12 +94,31 @@ def _msgs(system: str, user: str) -> list:
     return [("system", system), ("human", user)]
 
 
+def _remember(state, deps: Deps, request: HiringRequest) -> tuple[HiringRequest, list[Note]]:
+    """Long-term memory: fill a missing country from this person's last run, or save the one we have."""
+    user = state.get("user_id")
+    if deps.store is None or not user:
+        return request, []
+    ns = ("prefs", user)
+    if request.country:
+        deps.store.put(ns, "defaults", {"country": request.country, "currency": request.currency})
+        return request, []
+    saved = deps.store.get(ns, "defaults")
+    if saved is None:
+        return request, []
+    country, currency = saved.value["country"], saved.value.get("currency")
+    text = f"Used your saved country ({country.upper()}) from an earlier run."
+    note = Note(kind="assumption", node="intake", text=text)
+    return request.model_copy(update={"country": country, "currency": request.currency or currency}), [note]
+
+
 def intake(state, deps: Deps) -> dict:
     user = prompts.intake_user(state["raw_request"], state.get("qa", []))
     result: IntakeResult = deps.structured(IntakeResult).invoke(_msgs(prompts.INTAKE_SYSTEM, user))
-    notes = [Note(kind="assumption", node="intake", text=a) for a in result.assumptions]
+    request, remembered = _remember(state, deps, result.request)
+    notes = [Note(kind="assumption", node="intake", text=a) for a in result.assumptions] + remembered
     return {
-        "request": result.request,
+        "request": request,
         "is_clear": result.is_clear,
         "questions": result.questions[:MAX_QUESTIONS],
         "notes": notes,

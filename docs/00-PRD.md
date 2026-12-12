@@ -119,7 +119,7 @@ Priority: **M** = must, **S** = should, **C** = could.
 | FR-19 | Web app that handles the pause, protected by a password. | S | The Texas request completes in a browser. | [API §8](05-API-DESIGN.md#8-web-app) |
 | FR-20 | Deployed on AWS free tier with an HTTPS link. | S | The link opens and completes a run. | [Deployment](10-DEPLOYMENT.md) |
 | FR-21 | Second pause to approve or edit the search plan. | C | An edited plan is validated and used. | [State Machine §6.6](03-STATE-MACHINE.md#66-optional-second-pause-plan-approval) |
-| FR-22 | Remember preferences (currency) across runs with a LangGraph `Store`. | C | A second run reuses the saved preference and says so. | [HLD §11](01-HLD.md#11-future-work) |
+| FR-22 | Remember preferences (country, currency) across runs with a LangGraph `Store`. | C | A second run reuses the saved preference and says so. | [HLD §11](01-HLD.md#11-future-work) |
 
 ## 8. Non-functional requirements
 

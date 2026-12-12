@@ -80,6 +80,7 @@ class Note(BaseModel):
 
 class ScoutState(TypedDict, total=False):
     raw_request: str
+    user_id: str
     request: HiringRequest | None
     is_clear: bool
     questions: list[str]

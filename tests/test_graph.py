@@ -123,3 +123,25 @@ def test_plan_review_is_off_by_default():
     llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
     graph, cfg = run(llm, make_postings(40))
     assert "__interrupt__" not in graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)
+
+
+def test_saved_country_is_reused_on_a_later_run_and_noted():
+    from langgraph.store.memory import InMemoryStore
+
+    no_country = IntakeResult(request=HiringRequest(role="Data Analyst", location="Pune"), is_clear=True)
+    answers = {IntakeResult: [CLEAR, no_country], SearchPlan: PLAN, BatchExtraction: batch_answer()}
+    llm = FakeLLM(answers, [[SEARCH_CALL]])
+    deps = Deps(structured=llm.structured, fetch_llm=llm.fetch, search_tool=fake_search_tool(make_postings(40)),
+                store=InMemoryStore())  # fmt: skip
+    graph = build_graph(deps, MemorySaver())
+    def go(text, user, thread):
+        return graph.invoke({"raw_request": text, "user_id": user}, {"configurable": {"thread_id": thread}})
+
+    first = go("Data Analyst, Bangalore", "u1", "a")
+    assert first["request"].country == "in"
+    second = go("Data Analyst, Pune", "u1", "b")
+    assert second["request"].country == "in"
+    assert any("saved" in n.text for n in second["notes"])
+    # another person's run never sees it
+    other = go("Data Analyst, Pune", "u2", "c")
+    assert not any("saved" in n.text for n in other.get("notes", []))

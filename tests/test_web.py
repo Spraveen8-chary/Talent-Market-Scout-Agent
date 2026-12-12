@@ -65,3 +65,9 @@ def test_plan_review_over_http():
     assert c.post(f"/api/runs/{run_id}/answers", json={"answers": []}).status_code == 409
     assert c.post(f"/api/runs/{run_id}/plan", json={"feedback": ""}).status_code == 202
     assert wait(c, run_id, {"done", "error"})["status"] == "done"
+
+
+def test_user_id_must_be_a_plain_token():
+    c = client(CLEAR)
+    assert c.post("/api/runs", json={"request": "Data Analyst, Bangalore", "user_id": "a b/../c"}).status_code == 422
+    assert c.post("/api/runs", json={"request": "Data Analyst, Bangalore", "user_id": "abc-123"}).status_code == 202

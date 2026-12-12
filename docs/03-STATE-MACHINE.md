@@ -185,9 +185,11 @@ An empty answer counts as "no preference". `intake` then picks the most common r
 
 ### 6.6 Optional second pause (plan approval)
 
-Not built yet (see the write-up, "What's next"). The design: if the run is started with `review_plan=True`, a `review_plan` node sits between `plan` and `fetch_agent`. It calls
-`interrupt({"plan": plan})`. The user can approve the plan, or send an edited plan, which is validated against the
-`SearchPlan` schema before use. This is a "good to have" item and is built only after the core is complete.
+If the run is started with `review_plan=True` (CLI `--review-plan`, or the checkbox on the page), the `approve_plan`
+node sits between `plan` and `fetch_agent`. It calls `interrupt({"plan": plan})` and the caller resumes with
+`{"feedback": "..."}`. Empty feedback approves the plan. Text sends the graph back to `plan`, which writes a new plan
+that takes the change into account, and the pause shows again. After `MAX_PLAN_REVISIONS` (2) changes the plan runs as
+it is. The run status for this pause is `needs_approval`.
 
 ## 7. Invariants
 

@@ -49,7 +49,7 @@ uv run python -m scout "Engineer, Texas" --answer "Software engineer" --answer "
 ```
 
 Files are written to `runs/<request>/` (change with `--out`): `brief.json`, `brief.md`, `run.json` (how the run
-went) and `postings.json` (the evidence). Without `--answer`, questions are asked in the terminal.
+went) and `postings.json` (the evidence). Without `--answer`, questions are asked in the terminal. Add `--review-plan` to see the search plan and approve or change it before anything is fetched.
 
 Web page:
 
