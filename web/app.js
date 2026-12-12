@@ -220,7 +220,8 @@ function showBrief(run) {
   // heading
   const head = el("div", undefined, "report-head"), title = el("div");
   title.append(el("h2", `${b.role}${b.location ? ", " + b.location : ""}`));
-  title.append(el("p", b.no_data ? "No postings could be analysed."
+  title.append(el("p", b.no_data
+    ? (n.unique_postings_fetched ? `${n.unique_postings_fetched} postings read from Adzuna, none matched the role` : "No postings could be analysed.")
     : `${n.postings_relevant} relevant postings out of ${n.unique_postings_fetched} read from Adzuna`));
   const dl = el("div", undefined, "dl");
   const file = (name, text, type) => {

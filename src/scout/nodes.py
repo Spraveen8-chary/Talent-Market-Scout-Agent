@@ -236,6 +236,9 @@ def write_brief(state, deps: Deps) -> dict:
     if not request or not postings:
         return {"brief": no_data_brief(request, **common).model_dump(mode="json")}
     stats = state["stats"]
+    if stats.relevant_postings == 0:  # postings came back, but none is this role: no outlook from zero evidence
+        brief = no_data_brief(request, adzuna_total=state.get("adzuna_total", 0), fetched=len(postings), **common)
+        return {"brief": brief.model_dump(mode="json")}
     extractions = state.get("extractions", [])
     shown = [s for s in stats.stats.values() if not (s.key == "demand.recent_30d_share" and s.value >= 0.99)]
     facts = "\n".join(f"{s.key} | {s.label} | {s.display} | n={s.n}" for s in shown)  # 100% in 30 days says nothing

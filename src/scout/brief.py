@@ -227,21 +227,26 @@ def assemble_brief(
 
 
 def no_data_brief(
-    request: HiringRequest | None, *, notes, qa, plan, fetch_rounds: int, now: datetime, request_text: str | None = None
-) -> MarketBrief:
+    request: HiringRequest | None, *, notes, qa, plan, fetch_rounds: int, now: datetime,
+    request_text: str | None = None, adzuna_total: int = 0, fetched: int = 0,
+) -> MarketBrief:  # fmt: skip
     role, where = (request.role, request.location) if request else ("", "")
+    summary = "No market data available: no postings could be found or the request could not be searched."
+    if fetched:
+        summary = (f"{fetched} postings were read, but none matched the role. "
+                   "Try a broader job title or a larger place.")  # fmt: skip
     return MarketBrief(
         role=role,
         location=where,
         no_data=True,
-        summary="No market data available: no postings could be found or the request could not be searched.",
+        summary=summary,
         run_notes=RunNotes(
             request_text=request_text or f"{role}, {where}".strip(", "),
             questions_and_answers=qa,
             search_plan=plan,
             fetch_rounds=fetch_rounds,
-            adzuna_total_matches=0,
-            unique_postings_fetched=0,
+            adzuna_total_matches=adzuna_total,
+            unique_postings_fetched=fetched,
             postings_relevant=0,
             salary_samples=0,
             assumptions=list(dict.fromkeys(n.text for n in notes if n.kind == "assumption")),
