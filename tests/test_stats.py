@@ -151,3 +151,11 @@ def test_build_stats_counts_unanalysed_in_demand_but_not_skills():
     st = build_stats(postings, extractions, REQ, TODAY).stats
     assert st["demand.relevant_postings"].value == 6
     assert st["skills.top"].n == 4 and st["data.excluded"].value["unanalysed"] == 2
+
+
+def test_employer_suffixes_merge_into_one_employer():
+    names = ["Oracle", "Oracle Corporation", "Oracle Corp.", "Infosys Ltd", "Infosys Private Limited", "Acme Inc"]
+    postings = [p(str(i), company=c) for i, c in enumerate(names)]
+    st = build_stats(postings, [ex(str(i)) for i in range(len(names))], REQ, TODAY).stats
+    assert st["demand.distinct_employers"].value == 3
+    assert st["demand.top_employers"].value[0] == {"employer": "Oracle", "count": 3}

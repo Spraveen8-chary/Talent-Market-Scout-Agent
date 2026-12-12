@@ -24,6 +24,15 @@ def norm(text: str | None) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", (text or "").lower())).strip()
 
 
+_SUFFIXES = "inc|incorporated|corp|corporation|co|company|llc|llp|ltd|limited|plc|pvt|private|gmbh"
+_COMPANY_SUFFIX = re.compile(rf"(\s+({_SUFFIXES}))+$")
+
+
+def employer_key(name: str | None) -> str:
+    """'Oracle Corporation' and 'Oracle' count as one employer."""
+    return _COMPANY_SUFFIX.sub("", norm(name)) or norm(name)
+
+
 def dedupe(postings: list[Posting]) -> list[Posting]:
     """Keep the first posting per Adzuna id, then per (title, company, city). Cap at MAX_POSTINGS."""
     seen_ids, seen_keys, out = set(), set(), []
@@ -159,8 +168,10 @@ def build_stats(
         add(f"demand.recent_{days}d_share", "demand", f"Posted in last {days} days", share,
             f"{_pct(share)} posted in the last {days} days", len(dated))  # fmt: skip
 
-    companies = Counter(norm(p.company) for p in relevant if p.company)
-    names = {norm(p.company): p.company for p in relevant if p.company}
+    companies = Counter(employer_key(p.company) for p in relevant if p.company)
+    names: dict[str, str] = {}
+    for name in sorted({p.company for p in relevant if p.company}, key=len, reverse=True):
+        names[employer_key(name)] = name  # shortest spelling wins, e.g. "Oracle" over "Oracle Corporation"
     with_company = sum(companies.values())
     add("demand.distinct_employers", "demand", "Distinct employers", len(companies),
         f"{len(companies)} different employers", with_company)  # fmt: skip
