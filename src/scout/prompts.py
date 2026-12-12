@@ -19,6 +19,10 @@ BROADEN = {
     "and use max_days_old=60.",
     2: "Still too few. Broaden again: use max_days_old=90 and the most general title for the role.",
 }
+BROADEN_NOTE = {  # what the person reads in the run notes
+    1: "too few postings, so the search was widened to broader titles, the whole region and the last 60 days.",
+    2: "still too few, so the search was widened again to the most general title and the last 90 days.",
+}
 
 ANALYSE_SYSTEM = f"""For each posting decide: is it relevant to the hiring request (same kind of job)? and list the
 skills the posting text itself names (tools, languages, methods; max 15). Never list a skill that is not in the text.

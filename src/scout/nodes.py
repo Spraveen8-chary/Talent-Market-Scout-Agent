@@ -202,7 +202,7 @@ def collect(state) -> dict:
 def broaden(state) -> dict:
     round_no = state["fetch_attempts"]  # 1 or 2
     text = prompts.BROADEN[round_no]
-    note = Note(kind="broaden", node="broaden", text=f"Round {round_no}: {text}")
+    note = Note(kind="broaden", node="broaden", text=f"Search round {round_no + 1}: {prompts.BROADEN_NOTE[round_no]}")
     return {"messages": [HumanMessage(text)], "agent_turns": 0, "notes": [note]}
 
 
