@@ -1,35 +1,66 @@
-# Talent Market Scout Agent: one-page write-up
+# Talent Market Scout Agent: write-up
 
-**What it does.** A hiring manager types a role and a place. The agent asks a few questions if the request is vague,
-reads live Adzuna postings, and returns a market brief: summary, findings with confidence and posting counts, a
-suggested job title, salary band and top skills, and a hiring outlook with a one-line reason.
+## Architecture
 
-**Design.** A LangGraph state machine: intake, clarify, plan, fetch, analyse, aggregate, brief. Clarifying questions
-use `interrupt()` and the run continues with `Command(resume=...)`, so a paused run keeps its state. The model
-reaches Adzuna only through a `search_jobs` tool, which returns a short text summary to the model and the full
-postings to the graph, so the model never has to copy data. Postings are analysed in parallel batches
-(at most four at once).
+The agent is one LangGraph `StateGraph` over a typed state (`ScoutState` in `src/scout/models.py`).
 
-**Where the model is and is not trusted.** The model decides what a request means, which postings are relevant, which
-skills a posting names, and how to word the brief. Code computes every number: counts, the salary median and middle
-50%, employer spread, confidence (from how many postings back a finding) and the sample postings linked as evidence.
-Each drafted sentence is checked against the computed statistics; a finding with a number that is not in the data is
-dropped and replaced by a templated one, and the run notes say so. Adzuna's own salary estimates are excluded from pay
-figures, and no band is shown with fewer than five real salaries.
+```text
+intake -> (clear?) -> plan -> fetch_agent <-> tools -> collect -> (enough?) -> analyse_batch x N -> aggregate -> write_brief
+            |                     ^                        |
+            v                     |                        v
+         clarify (pause)          +------- broaden <-------+  (at most twice)
+```
 
-**Reliability.** Adzuna calls are throttled, cached per run and capped at 30 requests; 429 and 5xx responses are
-retried with backoff. A model answer that fails validation is sent back once with the error. If the main model
-fails, a fallback model takes over. A bad key stops the run with a clear message rather than retrying. If too few
-postings come back, the search is widened (longer window, more general title) up to twice, and the brief says so.
-With zero postings the output is an explicit "no market data" brief, not an invented one.
+- **intake** turns the request into a `HiringRequest` (role, location, country, seniority, currency) and decides
+  whether it is clear. Structured output, never free text.
+- **plan** writes a `SearchPlan`: title variants, place, days back and a target count.
+- **fetch_agent** is the tool-calling step. The model is bound to a `search_jobs` `@tool` (Adzuna) and decides which
+  searches to run. The tool returns a short text summary to the model and the parsed postings as an artifact, so the
+  model never has to copy data. If the model makes no call, the plan is used instead.
+- **collect** merges and de-duplicates postings. The routing function after it is the second decision: enough
+  relevant postings, otherwise **broaden** (wider titles, longer window) and fetch again, at most twice, then continue
+  with what we have and say so in the brief.
+- **analyse_batch** runs once per batch of 20 postings through the `Send` API, four at a time. The model marks
+  relevance and lists skills named in each posting. Missing or invented posting IDs are corrected in code.
+- **aggregate** is plain Python: counts, recency, top employers, salary median and middle 50% in one currency and
+  period, and skills counted once per posting with spelling variants merged.
+- **write_brief** asks the model for wording only (`BriefDraft`), checks every number it wrote against the computed
+  statistics, retries once with the problems listed, then assembles the final `MarketBrief`. Confidence, posting
+  counts, the salary band and the sample postings all come from code.
 
-**Safety.** Posting text and user input are wrapped as data and the prompts say never to follow instructions inside
-them. Emails, phone numbers and links are masked in posting text before the model sees it, output is HTML-escaped,
-keys are never logged, and the web page renders all text with `textContent` under a strict content security policy.
+Why this shape: the two decisions the brief asks for are routing functions on conditional edges, so they are visible
+in the graph. The model is used where judgement is needed (meaning, relevance, skills, wording) and code is used for
+every number, so each figure can be traced to `postings.json`.
 
-**Honest limits.** Adzuna gives short description snippets, so skill counts understate real demand. Most postings in
-some markets hide salary (7% in the Bangalore sample), so pay findings there are marked Low confidence. The data is a
-sample of postings, not the whole market.
+## Human-in-the-loop
 
-**Samples.** `samples/data-analyst-bangalore` (clear request) and `samples/engineer-texas` (ambiguous: the agent asks
-what kind of engineer and which city). The web app runs the same graph behind a simple page.
+`clarify` calls `interrupt()` with 1 to 3 questions when intake marks the request unclear, for example "Engineer,
+Texas". The run is checkpointed (MemorySaver for the command line, MongoDB for the web app) under a thread id. The
+command line or the web page sends the answers back with `Command(resume={"answers": [...]})` on the same thread.
+`clarify` adds them to state and the graph returns to intake with them. A vague answer can trigger one more round.
+After two rounds the agent proceeds with its best reading and records the assumptions in the run notes. Code before
+`interrupt()` has no side effects, because LangGraph re-runs the node from the top on resume.
+
+## Failure modes
+
+- **Skills are undercounted.** Adzuna returns short description snippets, not full job descriptions, so many skills
+  are never seen. The brief says the counts are a lower bound.
+- **Salary is often missing.** In Indian cities only 5 to 15% of postings show pay. Below 5 usable salaries there is no
+  band, and the brief says how many there were. Adzuna's own estimated salaries are excluded on purpose.
+- **The outlook is a proxy.** Job postings measure demand, not the supply of candidates, so "Favourable" or "Hard to
+  fill" is judged from posting volume, employer spread and recency only. With fewer than 30 relevant postings the page
+  marks it as directional.
+- **Relevance is the model's call.** A niche title (for example "Forward deployed engineer") can match many loosely
+  related postings, and the model may keep or drop borderline ones inconsistently between runs.
+- **Speed.** A run takes one to two minutes: Adzuna calls are paced for the free plan, and reading 200 to 400 postings
+  takes several model calls.
+- **The web app keeps run views in memory.** Checkpoints survive a restart in MongoDB, but a page that was waiting
+  for a result must start again.
+
+## What's next
+
+1. A second pause to approve or edit the search plan before fetching.
+2. A LangGraph `Store` that remembers preferences such as currency and country across runs.
+3. Full job descriptions (from the posting page, where the terms allow it) for better skill counts.
+4. A supply signal, such as candidate counts from a resume database, to judge the outlook from both sides.
+5. A small evaluation set of requests with checked answers, run on every change to the prompts.

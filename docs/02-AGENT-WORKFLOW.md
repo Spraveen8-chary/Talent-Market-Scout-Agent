@@ -65,7 +65,7 @@ one clear request and one ambiguous request.
 
 ### 3.5 Analyse (`analyse_batch`, in parallel)
 
-- **Work:** the routing function splits postings into batches of 50 and sends each batch to its own
+- **Work:** the routing function splits postings into batches of 20 and sends each batch to its own
   `analyse_batch` run using LangGraph's `Send`. The runs happen in parallel.
 - **Per posting, the LLM returns:** the posting ID, whether it matches the requested role, and the skills it asks for.
 - **Output:** all extractions are merged into one list in state.

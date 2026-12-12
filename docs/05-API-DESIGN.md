@@ -166,7 +166,7 @@ else:
 
 | Function | Input | Output |
 |---|---|---|
-| `start_run(request_text: str, *, thread_id: str \| None = None, review_plan: bool = False)` | The hiring request, 3 to `MAX_REQUEST_CHARS` characters. | `RunResult` |
+| `start_run(request_text: str, *, thread_id: str \| None = None)` | The hiring request, 3 to `MAX_REQUEST_CHARS` characters. | `RunResult` |
 | `resume_run(thread_id: str, answers: list[str] \| str)` | The thread to resume and the answers, in question order. | `RunResult` |
 
 ```python
@@ -194,7 +194,6 @@ Options:
   --out DIR          Folder for output files. Default: runs/<request-slug>-<YYYYMMDD-HHMMSS>/
   --answer TEXT      Pre-supply an answer to a clarifying question. Repeat for several answers,
                      in order. Any question without a pre-supplied answer is asked interactively.
-  --review-plan      Pause to approve or edit the search plan before fetching (optional feature).
   --debug            Show full error details (still with keys masked).
   -h, --help         Show help.
 ```

@@ -51,7 +51,7 @@ In order of value for effort. Each one is a separate commit and must not break t
 | # | Extra | Check |
 |---|---|---|
 | E1 | Web app: HTML/CSS/JS page and FastAPI backend with MongoDB checkpoints ([API §8](05-API-DESIGN.md#8-web-app)). | The Texas request completes in the browser; a double-click on Continue resumes once; `test_web.py` passes. |
-| E2 | Plan-approval pause (`--review-plan`). | An edited plan is validated and used. |
+| E2 | Plan-approval pause (`--review-plan`). Not built. | An edited plan is validated and used. |
 | E3 | Deploy on AWS behind HTTPS and a password ([Deployment](10-DEPLOYMENT.md)). | The link opens and completes a run; the smoke check passes. |
 | E4 | LangGraph `Store` that remembers preferred currency. | A second run reuses the saved preference and says so in run notes. |
 

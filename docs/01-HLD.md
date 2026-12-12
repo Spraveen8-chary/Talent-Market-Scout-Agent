@@ -145,7 +145,7 @@ Full detail is in the [State Machine](03-STATE-MACHINE.md).
 | DD-02 | **Routing decisions are pure Python functions over state.** | Ask the LLM "is this enough data?" | Deterministic, testable without a network, and easy to explain live. The LLM gives inputs (for example "the request is unclear"); the code decides the path. |
 | DD-03 | **Fetching is a model-and-tool loop inside the graph** (`fetch_agent` ⇄ `tools`). | One node that calls the API directly from a fixed plan. | The assessment asks for the model to decide how to use the tool. Keeping the loop in the graph makes every tool call visible and saved by the checkpointer. |
 | DD-04 | **The tool returns a short summary to the model and the full postings as an artifact.** | Return full postings to the model. | Hundreds of postings would fill the model's context and cost tokens for no benefit. The model only needs counts and sample titles to decide its next search. |
-| DD-05 | **Always analyse in batches of 50, in parallel with `Send`.** | Batch only above 200 postings. | One code path is simpler and easier to test. Smaller batches give more reliable structured output. Parallel runs are faster. |
+| DD-05 | **Always analyse in batches of 20, in parallel with `Send`.** | Batch only above 200 postings. | One code path is simpler and easier to test. Smaller batches give more reliable structured output. Parallel runs are faster. |
 | DD-06 | **Confidence tags are set by code from the evidence count.** | Let the LLM choose the tag. | The tag must mean the same thing in every brief. A fixed rule is explainable. |
 | DD-07 | **The final brief is assembled by code from a validated LLM draft.** | Ask the LLM for the whole brief in one call. | Run notes, counts, salary band and confidence come from state, so they are always correct. The LLM only fills the parts that need language. |
 | DD-08 | **Exclude Adzuna's predicted salaries.** | Use all salary values. | Predicted salaries are Adzuna's estimates, not employer data. Including them would overstate pay disclosure and blend a third-party model into our numbers. |
@@ -160,7 +160,7 @@ Full detail is in the [State Machine](03-STATE-MACHINE.md).
 3. **Plan.** The `plan` step writes a `SearchPlan`: title variants, location, country, date range and target count.
 4. **Fetch.** The model calls `search_jobs` one or more times. The `collect` step removes duplicates.
 5. **Broaden (if needed).** At most two more rounds with a wider search.
-6. **Analyse.** Postings go to the LLM in batches of 50. For each posting it returns: is it relevant, and which skills it asks for.
+6. **Analyse.** Postings go to the LLM in batches of 20. For each posting it returns: is it relevant, and which skills it asks for.
 7. **Aggregate.** Code computes demand, salary and skill statistics over relevant postings only.
 8. **Write.** The LLM writes the summary, insights and outlook from the statistics. Code validates and assembles the final brief.
 9. **Output.** `brief.json`, `brief.md`, `run.json` (questions, answers, notes) and `postings.json` are written to disk.

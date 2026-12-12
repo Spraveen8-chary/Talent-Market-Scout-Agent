@@ -185,7 +185,7 @@ An empty answer counts as "no preference". `intake` then picks the most common r
 
 ### 6.6 Optional second pause (plan approval)
 
-If the run is started with `review_plan=True`, a `review_plan` node sits between `plan` and `fetch_agent`. It calls
+Not built yet (see the write-up, "What's next"). The design: if the run is started with `review_plan=True`, a `review_plan` node sits between `plan` and `fetch_agent`. It calls
 `interrupt({"plan": plan})`. The user can approve the plan, or send an edited plan, which is validated against the
 `SearchPlan` schema before use. This is a "good to have" item and is built only after the core is complete.
 

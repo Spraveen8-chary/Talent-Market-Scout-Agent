@@ -143,7 +143,7 @@ so at most 4 `analyse_batch` calls run at the same time, however many batches th
 
 | Function | Description |
 |---|---|
-| `start_run(request_text, *, thread_id=None, review_plan=False) -> RunResult` | Validates input length, creates a thread, invokes the graph. |
+| `start_run(request_text, *, thread_id=None) -> RunResult` | Validates input length, creates a thread, invokes the graph. |
 | `resume_run(thread_id, answers) -> RunResult` | Invokes the graph with `Command(resume={"answers": answers})`. |
 | `RunResult` | `status` (`"needs_input"`, `"done"`, `"error"`), `thread_id`, `questions`, `brief`, `error`. |
 
@@ -463,7 +463,7 @@ Every limit in the system, in one place. Values marked *tune* should be checked 
 | `HTTP_TIMEOUT_SECONDS` | 15 | Long enough for a slow page, short enough to fail fast. |
 | `HTTP_MAX_RETRIES` | 2 | Three tries in total per request. |
 | `MAX_POSTINGS` | 400 | Bounds analysis cost (8 batches). Large enough to test the >200 case. |
-| `BATCH_SIZE` | 50 | Reliable structured output per call, about 15k input tokens. |
+| `BATCH_SIZE` | 20 | Shorter calls run in parallel finish sooner; reliable structured output per call. |
 | `DESCRIPTION_CHARS` | 600 | Adzuna snippets are about 500 characters. Caps prompt size. |
 | `LLM_MAX_RETRIES` | 1 | One retry on malformed output, then the fallback model, then fail the step gracefully. |
 | `LLM_TEMPERATURE` | 0 | Repeatable output. |
