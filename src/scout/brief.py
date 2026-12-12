@@ -40,6 +40,12 @@ def _bad_numbers(text: str, allowed: set[str]) -> set[str]:
     return _numbers(text) - allowed
 
 
+def _pastes_label(text: str, stats: MarketStats) -> bool:
+    """'Employers prioritize Most requested skills: SQL (40)' pastes the raw statistic instead of a sentence."""
+    lowered = text.lower()
+    return any(f"{s.label.lower()}:" in lowered for s in stats.stats.values())
+
+
 def check_draft(draft: BriefDraft, stats: MarketStats) -> list[str]:
     """Return plain-language problems; an empty list means the draft is safe to use."""
     problems, everything = [], _allowed(stats)
@@ -49,6 +55,8 @@ def check_draft(draft: BriefDraft, stats: MarketStats) -> list[str]:
             problems.append(f"insights[{i}].evidence_key '{ins.evidence_key}' is not a known statistic")
         elif extra := _bad_numbers(ins.finding, _numbers(stat.display)):
             problems.append(f"insights[{i}] quotes {sorted(extra)}, which is not in '{ins.evidence_key}'")
+        if _pastes_label(ins.finding, stats):
+            problems.append(f"insights[{i}] pastes a statistic label; write a plain sentence instead")
     if extra := _bad_numbers(draft.summary, everything):
         problems.append(f"summary quotes {sorted(extra)}, which is not in any statistic")
     if extra := _bad_numbers(draft.outlook.reason, everything):
@@ -113,11 +121,11 @@ def assemble_brief(
     insights: list[InsightDraft] = []
     for ins in draft.insights:
         stat = stats.stats.get(ins.evidence_key)
-        if stat and not _bad_numbers(ins.finding, _numbers(stat.display)):
+        if stat and not _bad_numbers(ins.finding, _numbers(stat.display)) and not _pastes_label(ins.finding, stats):
             insights.append(ins)
     dropped = len(draft.insights) - len(insights)
     if dropped:
-        warnings.append(f"{dropped} generated finding(s) were removed because their numbers did not match the data.")
+        warnings.append(f"{dropped} generated finding(s) were removed because they did not match the data.")
     used = {i.evidence_key for i in insights}
     for t in _templates(stats):
         if len(insights) >= 3:

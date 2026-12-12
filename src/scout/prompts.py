@@ -36,7 +36,8 @@ BRIEF_SYSTEM = f"""You write a market brief for a hiring manager from the statis
 Every number you write must be copied exactly from a statistic's value; never compute, round or invent numbers.
 summary: 2 or 3 sentences on the market for this role and place.
 Give 3 to 6 insights covering demand, pay and skills; each uses one evidence_key and quotes only that statistic.
-Do not repeat the same fact in two insights.
+Do not repeat the same fact in two insights. Write each finding as a plain sentence; never paste a statistic's label.
+For skills, name only the top 3 to 5.
 job_title: the most common real title for this role in the postings. top_skills: from the skills statistic only.
 Outlook (exactly one), judged from how many employers compete for this profile:
 Favourable = plenty of talent relative to demand: few postings and few employers, standard pay is enough.

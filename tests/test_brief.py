@@ -221,3 +221,16 @@ def test_summary_is_cut_to_three_sentences():
         long, stats, postings, ex, REQ, notes=[], qa=[], plan=None, fetch_rounds=1, adzuna_total=3, now=TODAY
     )
     assert brief.summary == "One. Two. Three."
+
+
+def test_finding_that_pastes_a_statistic_label_is_flagged_and_replaced():
+    postings, ex, stats = market()
+    pasted = InsightDraft(
+        dimension="skills", finding="Employers prioritize Most requested skills: SQL (40).", evidence_key="skills.top"
+    )
+    bad = draft(insights=[draft().insights[0], pasted, draft().insights[2]])
+    assert any("label" in p for p in check_draft(bad, stats))
+    brief = assemble_brief(
+        bad, stats, postings, ex, REQ, notes=[], qa=[], plan=None, fetch_rounds=1, adzuna_total=100, now=TODAY
+    )
+    assert not any("prioritize Most requested" in i.finding for i in brief.insights)
