@@ -83,9 +83,9 @@ tests/test_stats.py::test_ec_21_hourly_salary_converted_to_annual
 A small script lists the IDs in `07-EDGE-CASES.md` that have no matching test name. CI fails if that list is not
 empty, except for IDs marked *manual* in the document.
 
-The assessment's own list is covered first:
+The main groups are covered first:
 
-| Assessment edge case | Main tests |
+| Edge-case group | Main tests |
 |---|---|
 | More than 200 postings | 250 postings → 5 batches, 250 extractions, one merged result |
 | Niche role or small location | 3 postings → exactly 2 broadens → brief with a "limited data" note and Low confidence |

@@ -433,10 +433,10 @@ Every limit in the system, in one place. Values marked *tune* should be checked 
 
 | Name | Value | Why this value |
 |---|---|---|
-| `MAX_QUESTIONS` | 3 | Assessment asks for 1 to 3 questions. |
+| `MAX_QUESTIONS` | 3 | One to three keeps the questions targeted. |
 | `MAX_CLARIFY_ROUNDS` | 2 | One round for the request, one more for a vague answer. More would annoy the user. |
 | `MIN_POSTINGS` | 30 | Matches the "High" confidence threshold. Below this, most statistics are Medium or Low. |
-| `MAX_BROADEN_ROUNDS` | 2 | Assessment: broaden at most twice. |
+| `MAX_BROADEN_ROUNDS` | 2 | Broaden at most twice, then continue with what we have. |
 | `MAX_AGENT_TURNS_PER_ROUND` | 4 | Enough for one search per title variant plus a follow-up. Stops runaway loops. |
 | `MAX_TOOL_CALLS_PER_ROUND` | 6 | One per title variant (at most 5) plus one. Extra calls in one message are dropped. |
 | `MAX_PARALLEL_BATCHES` | 4 | Parallel `analyse_batch` calls; keeps within OpenRouter rate limits. |

@@ -132,9 +132,9 @@ Each case has an ID, so tests and code comments can refer to it.
 
 ## 10. Coverage check
 
-Every requirement in the assessment's "handle edge cases gracefully" list maps to rows above:
+The main edge-case groups map to rows above:
 
-| Assessment requirement | Covered by |
+| Edge-case group | Covered by |
 |---|---|
 | A large number of postings (more than 200) | EC-25, EC-26 |
 | Niche roles or small locations with very few postings | EC-22, EC-23, EC-44 |

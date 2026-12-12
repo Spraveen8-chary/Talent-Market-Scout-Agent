@@ -34,32 +34,7 @@ backed by evidence that someone else can check.
 | G-6 | Easy to run | Time for a new developer from clone to first brief, following only the README | Under 5 minutes |
 | G-7 | Low cost | LLM cost per typical run | About US$0.02 (to be measured after the first live runs) |
 
-## 4. How the work is evaluated
-
-The assessment scores the submission as below. This table drives our priorities: effort follows weight, and
-every design choice should be easy to explain in the live interview.
-
-| Area | Weight | What the reviewers look for | How this design answers it |
-|---|---|---|---|
-| Graph architecture and state | 25% | Clear state, sensible nodes and edges, routing decisions made in the graph | Every decision is a named routing function on a conditional edge, never hidden inside a node. Each state field has one owner and one purpose ([State Machine](03-STATE-MACHINE.md)). |
-| Human-in-the-loop and robustness | 20% | The pause happens at the right moment, resumes correctly, edge cases do not crash the run | The pause comes before any search. Resume continues on the same thread, and a repeated resume is safe. Every edge case in [Edge Cases](07-EDGE-CASES.md) has a test. |
-| Output quality | 20% | Briefs are specific; every number traces back to real postings | Code computes every number. Each insight carries its posting count and sample posting IDs with links; `postings.json` holds them all. A check removes any number the LLM invents. |
-| Prompting and structured output | 15% | Reliable prompts, well-designed output schemas | Small Pydantic schemas per call, prompts in one file, one repair attempt with the validation errors, then the fallback model ([LLM Design](06-LLM-DESIGN.md)). |
-| Code quality and README | 10% | Readable code; someone else can set it up and run it | Few, well-known libraries; short modules; setup in three commands; known limitations listed. |
-| Good to have and stretch | 5% | Each well-integrated extra | Send batches and model fallback are built into the core. Then web UI, deployment, plan-approval pause, long-term memory, in that order ([Decisions Q-17](11-DECISIONS.md#q-17-order-of-the-extras)). |
-| Write-up | 5% | Clear reasoning, honest self-assessment | One page: architecture, pause and resume, failure modes, what's next. |
-
-**Live interview.** The reviewers give a role and location on the spot. So the agent must handle any Adzuna country,
-explain unsupported places clearly, and never depend on a cached or pre-recorded result.
-
-**Rules that shape the design.**
-- No off-the-shelf labour-market or salary product at the core. We do not use Adzuna's salary histogram or
-  history endpoints; pay is computed by our own code from individual postings.
-- Every component must be explainable. We add a library only when it replaces code we would otherwise write and test.
-- The assessment PDF is never committed. Keys live in `.env` only.
-- A working core with fewer extras scores better than many unfinished features.
-
-## 5. Users
+## 4. Users
 
 | User | Goal | How they use the agent |
 |---|---|---|
@@ -68,7 +43,7 @@ explain unsupported places clearly, and never depend on a cached or pre-recorded
 | **Reviewer** (Joveo assessor) | Check the design and run it live on any role | Opens the deployed link or runs the CLI from a fresh clone |
 | **Developer** | Understand, test and extend the code | Reads the docs, runs the tests, follows the review flow |
 
-## 6. User stories
+## 5. User stories
 
 | ID | As a... | I want to... | So that... |
 |---|---|---|---|
@@ -81,9 +56,9 @@ explain unsupported places clearly, and never depend on a cached or pre-recorded
 | US-07 | Reviewer | see every question asked, every assumption and the postings used | I can check how the brief was produced |
 | US-08 | Developer | run all tests offline in under a minute | I can change the code safely |
 
-## 7. Scope
+## 6. Scope
 
-### 7.1 In scope (must have, from the assessment)
+### 6.1 In scope (must have)
 
 - LangGraph `StateGraph` with a typed state.
 - Human-in-the-loop pause with `interrupt()` and resume with `Command(resume=...)`, using a checkpointer.
@@ -92,10 +67,10 @@ explain unsupported places clearly, and never depend on a cached or pre-recorded
 - Structured output through Pydantic models.
 - Batched analysis for large result sets.
 - Market brief in JSON and Markdown with confidence tags, recommendations, outlook and run notes.
-- Graceful handling of every edge case in the assessment.
+- Graceful handling of every edge case in the edge-case list.
 - Two sample runs, README, one-page write-up, demo recording.
 
-### 7.2 In scope (added requirements)
+### 6.2 In scope (added requirements)
 
 - **LLM through OpenRouter:** GPT-4o mini as the main model, a Gemini model as the fallback.
 - **Test-driven development:** tests are written before the code they test.
@@ -104,12 +79,12 @@ explain unsupported places clearly, and never depend on a cached or pre-recorded
 - **Web app and AWS deployment:** one HTML, CSS and JS page with a small FastAPI backend, paused runs kept in MongoDB, deployed on AWS behind HTTPS and a password.
 - **Code review:** every change is reviewed for code quality and security before merging.
 
-### 7.3 Good to have (after the core is complete)
+### 6.3 Good to have (after the core is complete)
 
 - A second pause to approve or edit the search plan.
 - Long-term memory (a LangGraph `Store`) for preferences such as currency.
 
-### 7.4 Out of scope
+### 6.4 Out of scope
 
 - Candidate supply data. The outlook is based on employer demand only.
 - Currency conversion. One brief covers one country in its own currency.
@@ -117,7 +92,7 @@ explain unsupported places clearly, and never depend on a cached or pre-recorded
 - User accounts, roles, billing.
 - Web scraping. All job data comes from the Adzuna API.
 
-## 8. Functional requirements
+## 7. Functional requirements
 
 Priority: **M** = must, **S** = should, **C** = could.
 
@@ -146,7 +121,7 @@ Priority: **M** = must, **S** = should, **C** = could.
 | FR-21 | Second pause to approve or edit the search plan. | C | An edited plan is validated and used. | [State Machine §6.6](03-STATE-MACHINE.md#66-optional-second-pause-plan-approval) |
 | FR-22 | Remember preferences (currency) across runs with a LangGraph `Store`. | C | A second run reuses the saved preference and says so. | [HLD §11](01-HLD.md#11-future-work) |
 
-## 9. Non-functional requirements
+## 8. Non-functional requirements
 
 | ID | Area | Requirement |
 |---|---|---|
@@ -161,7 +136,7 @@ Priority: **M** = must, **S** = should, **C** = could.
 | NFR-09 | Explainability | Routing decisions are plain functions; prompts live in one file; every brief explains how it was made. |
 | NFR-10 | Portability | Runs on Windows, macOS and Linux locally, and in Docker on AWS. |
 
-## 10. External dependencies
+## 9. External dependencies
 
 | Dependency | Use | Notes |
 |---|---|---|
@@ -171,18 +146,18 @@ Priority: **M** = must, **S** = should, **C** = could.
 | MongoDB | Checkpoints and run records for the web app | New `scout` database on MongoDB Atlas, with its own user ([Decisions Q-19](11-DECISIONS.md#q-19-where-mongodb-runs)). Not needed for the CLI or the tests. |
 | GitHub | Code hosting and pull-request reviews | Repository is public at submission. |
 
-## 11. Assumptions
+## 10. Assumptions
 
-- The Adzuna free plan allows enough calls for development, tests and the live interview.
+- The Adzuna free plan allows enough calls for development, tests and live demos.
 - Adzuna salaries are usually annual; the posting text is the best evidence when they are not.
 - Adzuna descriptions are short extracts, so skill counts are a lower bound.
 - The reviewer accepts a demand-side hiring outlook when the brief states this limit clearly.
 
-## 12. Risks
+## 11. Risks
 
 | ID | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|---|
-| RK-1 | Adzuna limits or outages during the live interview | Medium | High | Throttle, retries, per-run cap, clear "service unavailable" brief; saved sample runs as backup. |
+| RK-1 | Adzuna limits or outages during a live demo | Medium | High | Throttle, retries, per-run cap, clear "service unavailable" brief; saved sample runs as backup. |
 | RK-2 | LLM returns malformed output | Medium | Medium | Schema validation, one repair attempt with the errors, fallback model, safe defaults. |
 | RK-3 | Prompt injection in postings | Low | Medium | Layered defences and an injection evaluation suite ([Test and Evaluation §5](09-TEST-AND-EVALUATION.md#5-prompt-injection-evaluation)). |
 | RK-4 | Wrong salary period (hourly read as annual) | Medium | High | Period taken from the posting text first; range checks; excluded values are counted and reported. |
@@ -190,7 +165,7 @@ Priority: **M** = must, **S** = should, **C** = could.
 | RK-6 | Free-tier costs on AWS | Low | Low | Budget alarm at US$1; one instance; teardown steps documented. |
 | RK-7 | Scope overrun in 3 days | Medium | High | Core first; the web app and deployment only after the core is complete; "could" items last. |
 
-## 13. Milestones
+## 12. Milestones
 
 | Milestone | Content | Exit check |
 |---|---|---|
@@ -199,11 +174,11 @@ Priority: **M** = must, **S** = should, **C** = could.
 | M3: Submission (Day 3) | Edge-case pass, injection suite, README, write-up, demo | Definition of done in [Implementation Plan §7](08-IMPLEMENTATION-PLAN.md#7-definition-of-done) |
 | M4: Web app and deployment (Day 3 to 4) | HTML/CSS/JS page with a FastAPI backend, MongoDB checkpoints, Docker, AWS | Deployed link completes the Texas run |
 
-## 14. Release criteria
+## 13. Release criteria
 
 The submission is ready when:
 
-1. Every **must** requirement in §8 passes its acceptance test.
+1. Every **must** requirement in §7 passes its acceptance test.
 2. All offline tests and evaluations pass; the live evaluation has been run once and its result recorded.
 3. Code review and security review findings are fixed or written down as known limitations.
 4. The repository is public and contains no secrets and no third-party internal material.

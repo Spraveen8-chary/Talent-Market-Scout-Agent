@@ -5,14 +5,14 @@
 
 This document explains how the web app runs on AWS. The goals are:
 
-- a link the reviewers can open;
+- a link anyone can open;
 - HTTPS;
 - a password;
 - no secrets in the image or the repository;
 - close to zero cost;
 - no effect on eduflex, which already runs in the same AWS account.
 
-The deployment is a good-to-have ([PRD §4](00-PRD.md#4-how-the-work-is-evaluated)). It starts only after the core is
+The deployment is a good-to-have (see the [PRD](00-PRD.md)). It starts only after the core is
 complete.
 
 ## 2. Target shape
@@ -31,7 +31,7 @@ flowchart LR
 | Part | Choice | Why |
 |---|---|---|
 | Compute | A new `t3.micro` instance, Ubuntu 24.04, separate from eduflex (Q-20) | A bad deploy of one app cannot take down the other |
-| Region | `ap-south-1` (Mumbai), or the region eduflex uses | Close to the reviewers; one region is simpler to manage |
+| Region | `ap-south-1` (Mumbai), or the region eduflex uses | Close to the users; one region is simpler to manage |
 | Containers | Docker Compose with two services: `app` (Uvicorn serving FastAPI and the `web/` files) and `caddy` | One command to start, stop or update |
 | HTTPS and password | Caddy, using a free `<ip>.sslip.io` name and `basic_auth` | Automatic certificates; the password check needs no app code |
 | State | MongoDB Atlas, new database `scout`: checkpoints and the `runs` collection (Q-19) | Paused runs survive a restart; the instance itself keeps no data |

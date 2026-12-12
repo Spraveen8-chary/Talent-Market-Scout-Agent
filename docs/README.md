@@ -16,7 +16,7 @@ Start with the PRD: it is the main document. Then read the rest in order; each o
 
 | # | Document | Answers the question | Main readers |
 |---|---|---|---|
-| 0 | [Product Requirements (PRD)](00-PRD.md) | What must the product do, how is it scored, and how do we know it works? | Everyone |
+| 0 | [Product Requirements (PRD)](00-PRD.md) | What must the product do, and how do we know it works? | Everyone |
 | 1 | [High-Level Design](01-HLD.md) | What are we building, from which parts, and why? | Everyone |
 | 2 | [Agent Workflow](02-AGENT-WORKFLOW.md) | What happens, step by step, during a run? | Everyone |
 | 3 | [State Machine](03-STATE-MACHINE.md) | What data does the agent carry, and how does it move between steps? | Developers |
@@ -80,4 +80,4 @@ All questions are decided.
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 12 Dec 2026 | First full draft of all design documents. |
-| 0.2 | 12 Dec 2026 | Added PRD (with the assessment's scoring), Test and Evaluation, Deployment and Decisions. OpenRouter models, idempotency rules, posting-level evidence on insights. |
+| 0.2 | 12 Dec 2026 | Added PRD, Test and Evaluation, Deployment and Decisions. OpenRouter models, idempotency rules, posting-level evidence on insights. |

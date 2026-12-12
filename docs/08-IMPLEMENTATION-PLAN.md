@@ -8,13 +8,12 @@ before the next step starts. Work is committed after every passing check, with a
 
 ## 2. Guiding rules
 
-1. **Working core first.** The assessment says a working core with fewer extras scores better than many
-   unfinished features. Extras start only after step 14.
+1. **Working core first.** A working core beats many unfinished features. Extras start only after step 14.
 2. **Test first.** Every step starts with a failing test, then the code, then a tidy-up ([Test and Evaluation §2](09-TEST-AND-EVALUATION.md#2-test-driven-workflow)).
 3. **One step, one check, one commit.** Commit messages are short and plain.
 4. **One branch per milestone** (`feat/graph-skeleton`, `feat/analysis`, `feat/finish`, `feat/web-deploy`), merged to `main` locally, no pull requests. Each branch passes the quality gates in [Test and Evaluation §9](09-TEST-AND-EVALUATION.md#9-quality-gates-for-every-branch) before merging.
 5. **No network in unit tests.** Live calls happen only in the smoke runs and `pytest -m live`.
-6. **Secrets never enter git.** `.gitignore` is the first file committed. The assessment PDF and the local `.agent/` folder are never committed.
+6. **Secrets never enter git.** `.gitignore` is the first file committed. The assessment document and the local `.agent/` folder are never committed.
 
 ## 3. Day 1: skeleton end to end
 
