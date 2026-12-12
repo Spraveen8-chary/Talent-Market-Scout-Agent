@@ -256,6 +256,7 @@ function showBrief(run) {
 
 $("start").addEventListener("submit", async (ev) => {
   ev.preventDefault();
+  document.body.classList.add("active");
   $("brief").hidden = true;
   $("ask").hidden = true;
   $("error").hidden = true;

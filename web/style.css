@@ -12,10 +12,14 @@ button { font: inherit; cursor: pointer; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #7aa7ff; outline-offset: 2px; }
 
 /* hero */
-.hero { background: var(--navy); color: #fff; padding-bottom: 56px;
+.hero { background: var(--navy); color: #fff;
   background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
   background-size: 44px 44px; }
-.brand { display: flex; align-items: center; gap: 10px; padding: 22px 0 56px; }
+.hero .wrap { min-height: 100vh; display: flex; flex-direction: column; }
+body.active .hero .wrap { min-height: 0; }
+.hero-body { margin: auto 0; padding: 48px 0 72px; }
+body.active .hero-body { margin: 0; padding: 32px 0 56px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 22px 0 0; }
 .logo { width: 18px; height: 18px; border-radius: 5px; background: var(--blue); box-shadow: 7px 7px 0 -2px #7aa7ff; margin-right: 6px; }
 .hero h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.06; letter-spacing: -.035em; margin: 0 0 16px; max-width: 15em; font-weight: 700; }
 .lede { color: #b9c8da; font-size: 1.1rem; max-width: 36em; margin: 0 0 32px; }
