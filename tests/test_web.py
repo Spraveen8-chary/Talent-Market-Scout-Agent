@@ -32,6 +32,7 @@ def test_clear_request_runs_to_done_and_returns_markdown():
     body = wait(c, run_id, {"done", "error"})
     assert body["status"] == "done"
     assert body["brief"]["role"] and "At a glance" in body["markdown"]
+    assert "skills.top" in body["stats"]["stats"] and body["stats"]["currency"]
 
 
 def test_ambiguous_request_asks_then_resumes():

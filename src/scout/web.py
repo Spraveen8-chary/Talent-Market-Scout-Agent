@@ -42,6 +42,8 @@ def create_app(runner: Runner) -> FastAPI:
         if result.status == "done":
             postings = (result.state or {}).get("postings", [])
             view["brief"] = result.brief
+            stats = (result.state or {}).get("stats")
+            view["stats"] = stats.model_dump(mode="json") if stats else None
             view["markdown"] = to_markdown(MarketBrief.model_validate(result.brief), postings)
         with lock:
             runs[run_id].update(view)
