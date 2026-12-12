@@ -1,16 +1,16 @@
 {
   "schema_version": "1.0",
-  "thread_id": "0139b31b-0b34-4dff-886d-94dbf3448419",
+  "thread_id": "0771fda8-5bf6-455b-8c46-4fbb6f305d76",
   "request_text": "Engineer, Texas",
   "questions_and_answers": [
     {
       "round": 1,
-      "question": "What specific type of engineer do you need (e.g., software, mechanical, civil)?",
+      "question": "What specific type of engineer are you looking to hire (e.g., software, civil, mechanical)?",
       "answer": "Software engineer"
     },
     {
       "round": 1,
-      "question": "Which city in Texas are you hiring in (e.g., Austin, Houston, Dallas)?",
+      "question": "Which city or region in Texas are you targeting?",
       "answer": "Austin"
     }
   ],
@@ -28,14 +28,14 @@
     "target_postings": 150
   },
   "fetch_rounds": 1,
-  "adzuna_total_matches": 3000,
-  "unique_postings_fetched": 398,
-  "postings_relevant": 383,
-  "salary_samples": 93,
+  "adzuna_total_matches": 2196,
+  "unique_postings_fetched": 305,
+  "postings_relevant": 259,
+  "salary_samples": 61,
   "assumptions": [],
   "warnings": [
     "Skill counts come from short description snippets and are a lower bound."
   ],
   "data_source": "Adzuna Jobs API",
-  "generated_at": "2026-12-12T10:27:48.572906Z"
+  "generated_at": "2026-12-12T13:17:49.462608Z"
 }
