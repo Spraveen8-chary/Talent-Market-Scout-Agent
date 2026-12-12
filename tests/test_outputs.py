@@ -24,5 +24,5 @@ def test_save_run_writes_files_atomically(tmp_path):
     assert folder.parent == tmp_path
     assert json.loads((folder / "brief.json").read_text("utf-8"))["no_data"] is True
     assert "No market data available" in (folder / "brief.md").read_text("utf-8")
-    assert (folder / "postings.json").exists()
+    assert (folder / "postings.json").exists() and (folder / "run.json").exists()
     assert not list(folder.glob("*.tmp"))

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Talent Market Scout</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Talent Market Scout</h1>
+      <p>Describe the role you want to hire. You get a short market brief built from live job postings.</p>
+    </header>
+
+    <form id="start">
+      <label for="request">Hiring request</label>
+      <div class="row">
+        <input id="request" maxlength="300" placeholder="Data Analyst, Bangalore" autocomplete="off" required>
+        <button id="go" type="submit">Get brief</button>
+      </div>
+    </form>
+
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <form id="ask" hidden>
+      <h2>A few questions first</h2>
+      <div id="questions"></div>
+      <button type="submit">Continue</button>
+      <p class="hint">Leave a field empty for no preference.</p>
+    </form>
+
+    <article id="brief" hidden></article>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

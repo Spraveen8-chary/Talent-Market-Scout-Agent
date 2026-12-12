@@ -18,7 +18,7 @@ from scout.outputs import save_run
 from scout.runner import Runner
 
 
-def build_runner() -> Runner:
+def build_runner(checkpointer=None) -> Runner:
     settings = load_settings()
     structured, fetch_llm_for = build_llms(settings)
     tool = make_search_tool(AdzunaClient(settings.adzuna_app_id, settings.adzuna_app_key.get_secret_value()))
@@ -27,13 +27,22 @@ def build_runner() -> Runner:
     logging.basicConfig(level=settings.log_level)
     for noisy in ("httpx", "httpcore"):  # their INFO lines contain request URLs with keys
         logging.getLogger(noisy).setLevel(logging.WARNING)
-    return Runner(build_graph(deps, MemorySaver()))
+    return Runner(build_graph(deps, checkpointer or MemorySaver()))
+
+
+def _ask(question: str, supplied: list[str]) -> str:
+    if supplied:
+        return supplied.pop(0)
+    if not sys.stdin.isatty():  # never hang in a pipe or CI: no preference
+        return ""
+    return input(f"{question}\n> ")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="scout", description="Write a hiring market brief.")
     parser.add_argument("request", help='e.g. "Data Analyst, Bangalore"')
     parser.add_argument("--out", default="runs", help="folder for brief.json / brief.md (default: runs)")
+    parser.add_argument("--answer", action="append", default=[], help="answer to a question, in order; repeatable")
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -41,10 +50,11 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as e:
         print(e, file=sys.stderr)
         return 2
+    supplied = list(args.answer)
     try:
         result = runner.start(args.request, debug=args.debug)
         while result.status == "needs_input":
-            answers = [input(f"{q}\n> ") for q in result.questions]
+            answers = [_ask(q, supplied) for q in result.questions]
             result = runner.resume(result.thread_id, answers, debug=args.debug)
     except (KeyboardInterrupt, EOFError):
         print("\nCancelled.")
@@ -53,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
         print(result.error, file=sys.stderr)
         return 2 if "keys were rejected" in result.error else 1
     postings = (result.state or {}).get("postings", [])
-    folder = save_run(result.brief, postings, Path(args.out), args.request)
+    folder = save_run(result.brief, postings, Path(args.out), args.request, result.thread_id)
     print(to_markdown(MarketBrief.model_validate(result.brief), postings))
     print(f"Saved to {folder}")
     return 0

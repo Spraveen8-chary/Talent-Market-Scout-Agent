@@ -27,8 +27,12 @@ class Runner:
     def __init__(self, graph):
         self.graph = graph
 
-    def start(self, request_text: str, *, debug: bool = False, on_node=None) -> RunResult:
-        thread_id = str(uuid.uuid4())  # always ours, never user input
+    @staticmethod
+    def new_thread_id() -> str:
+        return str(uuid.uuid4())  # always ours, never user input
+
+    def start(self, request_text: str, *, thread_id: str | None = None, debug: bool = False, on_node=None) -> RunResult:
+        thread_id = thread_id or self.new_thread_id()
         text = (request_text or "").strip()
         if not 3 <= len(text) <= MAX_REQUEST_CHARS:
             return RunResult(
