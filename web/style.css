@@ -110,6 +110,8 @@ section.block { margin-top: 36px; }
 .summary { font-size: 1.05rem; margin: 0; max-width: 34em; }
 .findings { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .findings li { display: grid; grid-template-columns: 1fr auto; gap: 18px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.examples-line { margin-top: 4px; font-size: .86rem; color: var(--muted); }
+.examples-line a { color: var(--blue); }
 .conf { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: .84rem; color: var(--muted); }
 .dots { display: inline-flex; gap: 3px; }
 .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }

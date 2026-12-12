@@ -20,7 +20,7 @@ SALARY_RULES = {"INR": (1_000, 100_000, (100_000, 50_000_000)), **dict.fromkeys(
     ["USD", "GBP", "EUR", "CAD", "AUD", "SGD", "NZD", "CHF"], _MAJOR)}  # fmt: skip
 
 
-def _norm(text: str | None) -> str:
+def norm(text: str | None) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", (text or "").lower())).strip()
 
 
@@ -28,7 +28,7 @@ def dedupe(postings: list[Posting]) -> list[Posting]:
     """Keep the first posting per Adzuna id, then per (title, company, city). Cap at MAX_POSTINGS."""
     seen_ids, seen_keys, out = set(), set(), []
     for p in postings:
-        key = (_norm(p.title), _norm(p.company), _norm((p.location or "").split(",")[0]))
+        key = (norm(p.title), norm(p.company), norm((p.location or "").split(",")[0]))
         if p.id in seen_ids or key in seen_keys:
             continue
         seen_ids.add(p.id)
@@ -159,8 +159,8 @@ def build_stats(
         add(f"demand.recent_{days}d_share", "demand", f"Posted in last {days} days", share,
             f"{_pct(share)} posted in the last {days} days", len(dated))  # fmt: skip
 
-    companies = Counter(_norm(p.company) for p in relevant if p.company)
-    names = {_norm(p.company): p.company for p in relevant if p.company}
+    companies = Counter(norm(p.company) for p in relevant if p.company)
+    names = {norm(p.company): p.company for p in relevant if p.company}
     with_company = sum(companies.values())
     add("demand.distinct_employers", "demand", "Distinct employers", len(companies),
         f"{len(companies)} different employers", with_company)  # fmt: skip
@@ -183,8 +183,8 @@ def build_stats(
     add("skills.top", "skills", "Most requested skills", skills,
         ", ".join(f"{s['skill']} ({s['count']})" for s in skills), analysed)  # fmt: skip
 
-    titles = Counter(_norm(p.title) for p in relevant)
-    shown = {_norm(p.title): p.title for p in relevant}
+    titles = Counter(norm(p.title) for p in relevant)
+    shown = {norm(p.title): p.title for p in relevant}
     top_titles = [{"title": shown[k], "count": c} for k, c in titles.most_common(5)]
     add("titles.top", "demand", "Most common titles", top_titles,
         ", ".join(f"{t['title']} ({t['count']})" for t in top_titles), n)  # fmt: skip

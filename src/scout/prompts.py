@@ -36,5 +36,9 @@ BRIEF_SYSTEM = f"""You write a market brief for a hiring manager from the statis
 Every number you write must be copied exactly from a statistic's value; never compute, round or invent numbers.
 Give 3 to 8 insights; each uses one evidence_key from the list and quotes only that statistic's numbers.
 job_title: the best title to advertise. top_skills: from the skills statistic only.
-Outlook: Favourable = many postings from many employers and pay is clear; Hard to fill = few postings or few
-employers or skills are scarce; otherwise Competitive. Give a one-line reason using the numbers. {DATA_RULE}"""
+Outlook says how hard this role is to hire, judged only from demand for talent in the postings.
+Favourable = few postings and few employers, so little competition for candidates.
+Competitive = many postings from many employers, so candidates have choices.
+Hard to fill = very high volume that is mostly recent, from many employers, so candidates are scarce.
+The one-line reason must cite the posting count and the number of employers. Do not use pay disclosure as a reason.
+{DATA_RULE}"""

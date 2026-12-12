@@ -23,7 +23,7 @@ from scout.models import (
     SalaryBand,
     SearchPlan,
 )
-from scout.stats import canonical_skill, confidence, format_money
+from scout.stats import canonical_skill, confidence, format_money, norm
 
 _NUMBER = re.compile(r"\d[\d,]*\.?\d*")
 
@@ -161,8 +161,15 @@ def assemble_brief(
     if 0 < len(skills) < 3:
         warnings.append(f"Only {len(skills)} skill(s) appeared often enough to recommend.")
     title = draft.job_title.strip()
-    if not title or len(title) > 80:
-        title = stats.stats["titles.top"].value[0]["title"] if stats.stats["titles.top"].value else request.role
+    seen = {norm(p.title) for p in postings} | {norm(request.role)}
+    if not title or len(title) > 80 or norm(title) not in seen:
+        top = stats.stats["titles.top"].value
+        fallback = top[0]["title"] if top else request.role
+        if title:
+            warnings.append(
+                f'The suggested job title "{title[:80]}" does not appear in the postings, so "{fallback}" is used.'
+            )
+        title = fallback
 
     band, band_note = None, None
     if "pay.middle_50" in stats.stats:

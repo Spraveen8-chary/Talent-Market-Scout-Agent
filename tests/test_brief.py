@@ -184,3 +184,22 @@ def test_markdown_has_every_section_and_escapes_text():
 def test_markdown_for_no_data_brief():
     md = to_markdown(no_data_brief(REQ, notes=[], qa=[], plan=None, fetch_rounds=3, now=TODAY), [])
     assert "No market data available" in md
+
+
+def build(job_title):
+    postings, ex, stats = market()
+    return assemble_brief(
+        draft(job_title=job_title), stats, postings, ex, REQ,
+        notes=[], qa=[], plan=None, fetch_rounds=1, adzuna_total=100, now=TODAY,
+    )  # fmt: skip
+
+
+def test_job_title_not_seen_in_postings_is_replaced_and_reported():
+    brief = build("Principal Data Wizard")
+    assert brief.recommendations.job_title != "Principal Data Wizard"
+    assert any("job title" in w.lower() for w in brief.run_notes.warnings)
+
+
+def test_job_title_seen_in_postings_or_matching_the_request_is_kept():
+    assert build("data analyst 3").recommendations.job_title == "data analyst 3"
+    assert build("Data Analyst").recommendations.job_title == "Data Analyst"

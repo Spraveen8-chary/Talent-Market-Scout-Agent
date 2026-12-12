@@ -211,7 +211,7 @@ function showBrief(run) {
     const em = stat["demand.top_employers"] ? stat["demand.top_employers"].value : [];
     const fresh = [];
     if (stat["demand.recent_7d_share"]) fresh.push(share("Posted in the last 7 days", stat["demand.recent_7d_share"].value));
-    if (stat["demand.recent_30d_share"]) fresh.push(share("Posted in the last 30 days", stat["demand.recent_30d_share"].value));
+    if (stat["demand.recent_30d_share"] && stat["demand.recent_30d_share"].value < 0.99) fresh.push(share("Posted in the last 30 days", stat["demand.recent_30d_share"].value));
     charts.append(
       bars("Skills named in postings", sk, (x) => x.skill),
       bars("Employers hiring most", em, (x) => x.employer, true),
@@ -225,9 +225,24 @@ function showBrief(run) {
     left.append(el("h3", "Summary"), el("p", b.summary, "summary"));
     right.append(el("h3", "Key findings"));
     const list = el("ul", undefined, "findings");
+    const evidence = run.evidence || {};
     b.insights.forEach((i) => {
-      const li = el("li");
-      li.append(el("span", i.finding));
+      const li = el("li"), text = el("div");
+      text.append(el("span", i.finding));
+      const links = i.evidence_posting_ids.slice(0, 3).filter((id) => evidence[id]);
+      if (links.length) {
+        const ex = el("div", "Examples: ", "examples-line");
+        links.forEach((id, k) => {
+          const a = el("a", evidence[id].title);
+          a.href = evidence[id].url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          ex.append(a);
+          if (k < links.length - 1) ex.append(document.createTextNode(", "));
+        });
+        text.append(ex);
+      }
+      li.append(text);
       const conf = el("span", undefined, "conf"), dots = el("span", undefined, "dots");
       const level = { High: 3, Medium: 2, Low: 1 }[i.confidence];
       for (let k = 1; k <= 3; k++) dots.append(el("i", undefined, k <= level ? "on" : ""));
