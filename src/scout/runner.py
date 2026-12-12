@@ -27,31 +27,32 @@ class Runner:
     def __init__(self, graph):
         self.graph = graph
 
-    def start(self, request_text: str, *, debug: bool = False) -> RunResult:
+    def start(self, request_text: str, *, debug: bool = False, on_node=None) -> RunResult:
         thread_id = str(uuid.uuid4())  # always ours, never user input
         text = (request_text or "").strip()
         if not 3 <= len(text) <= MAX_REQUEST_CHARS:
             return RunResult(
                 "error", thread_id, error=f"Please enter a request of 3 to {MAX_REQUEST_CHARS} characters."
             )
-        return self._run({"raw_request": text}, thread_id, debug)
+        return self._run({"raw_request": text}, thread_id, debug, on_node)
 
-    def resume(self, thread_id: str, answers, *, debug: bool = False) -> RunResult:
+    def resume(self, thread_id: str, answers, *, debug: bool = False, on_node=None) -> RunResult:
         try:
             paused = bool(self.graph.get_state(self._config(thread_id)).next)
         except Exception as e:  # noqa: BLE001 - interfaces must never see a stack trace
             return self._fail(thread_id, e, debug)
         if not paused:
             return RunResult("error", thread_id, error="No paused run found for this thread.")
-        return self._run(Command(resume={"answers": answers}), thread_id, debug)
+        return self._run(Command(resume={"answers": answers}), thread_id, debug, on_node)
 
     @staticmethod
-    def _config(thread_id: str) -> dict:
-        return {"configurable": {"thread_id": thread_id}, "max_concurrency": 4}
+    def _config(thread_id: str, on_node=None) -> dict:
+        configurable = {"thread_id": thread_id, **({"on_node": on_node} if on_node else {})}
+        return {"configurable": configurable, "max_concurrency": 4}
 
-    def _run(self, payload, thread_id: str, debug: bool) -> RunResult:
+    def _run(self, payload, thread_id: str, debug: bool, on_node=None) -> RunResult:
         try:
-            out = self.graph.invoke(payload, self._config(thread_id))
+            out = self.graph.invoke(payload, self._config(thread_id, on_node))
         except Exception as e:  # noqa: BLE001
             return self._fail(thread_id, e, debug)
         if out.get("__interrupt__"):
