@@ -115,6 +115,7 @@ def assemble_brief(
     now: datetime,
     request_text: str | None = None,
 ) -> MarketBrief:
+    notes = list({(n.kind, n.text): n for n in notes}.values())  # intake re-runs after each answer round
     warnings = [n.text for n in notes if n.kind in ("api_error", "limit", "llm_retry", "data")]
     everything = _allowed(stats)
 
@@ -243,8 +244,8 @@ def no_data_brief(
             unique_postings_fetched=0,
             postings_relevant=0,
             salary_samples=0,
-            assumptions=[n.text for n in notes if n.kind == "assumption"],
-            warnings=[n.text for n in notes if n.kind in ("api_error", "limit", "broaden", "data")],
+            assumptions=list(dict.fromkeys(n.text for n in notes if n.kind == "assumption")),
+            warnings=list(dict.fromkeys(n.text for n in notes if n.kind in ("api_error", "limit", "broaden", "data"))),
             generated_at=now,
         ),
     )

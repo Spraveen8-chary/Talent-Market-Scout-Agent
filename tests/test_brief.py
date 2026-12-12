@@ -234,3 +234,15 @@ def test_finding_that_pastes_a_statistic_label_is_flagged_and_replaced():
         bad, stats, postings, ex, REQ, notes=[], qa=[], plan=None, fetch_rounds=1, adzuna_total=100, now=TODAY
     )
     assert not any("prioritize Most requested" in i.finding for i in brief.insights)
+
+
+def test_repeated_notes_from_rerun_nodes_are_listed_once():
+    from scout.models import Note
+
+    postings, ex, stats = market()
+    same = Note(kind="assumption", node="intake", text="Used your saved country (IN) from an earlier run.")
+    brief = assemble_brief(
+        draft(), stats, postings, ex, REQ, notes=[same, same], qa=[], plan=None, fetch_rounds=1, adzuna_total=100,
+        now=TODAY,
+    )  # fmt: skip
+    assert brief.run_notes.assumptions == [same.text]
