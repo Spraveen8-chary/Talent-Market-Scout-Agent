@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "thread_id": "87534afb-94ca-4aed-9116-a17e86e2abbc",
+  "request_text": "Data Analyst, Bangalore",
+  "questions_and_answers": [],
+  "search_plan": {
+    "title_variants": [
+      "Data Analyst",
+      "Senior Data Analyst",
+      "Business Intelligence Analyst",
+      "Data Analytics Specialist"
+    ],
+    "where": "Bangalore",
+    "country": "in",
+    "max_days_old": 30,
+    "target_postings": 150
+  },
+  "fetch_rounds": 1,
+  "adzuna_total_matches": 256,
+  "unique_postings_fetched": 113,
+  "postings_relevant": 96,
+  "salary_samples": 7,
+  "assumptions": [],
+  "warnings": [
+    "Skill counts come from short description snippets and are a lower bound."
+  ],
+  "data_source": "Adzuna Jobs API",
+  "generated_at": "2026-12-12T10:20:41.888621Z"
+}

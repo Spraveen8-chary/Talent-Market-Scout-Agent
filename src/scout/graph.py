@@ -6,13 +6,19 @@ from functools import partial
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from scout import nodes
+from scout import models, nodes
 from scout.models import ScoutState
 
 log = logging.getLogger(__name__)
+
+# our own classes may be stored in checkpoints; nothing else is allowed
+ALLOWED = [
+    (models.__name__, n) for n, c in vars(models).items() if isinstance(c, type) and c.__module__ == models.__name__
+]
 
 
 def _timed(name: str, fn):
@@ -56,4 +62,6 @@ def build_graph(deps: nodes.Deps, checkpointer=None):
     g.add_edge("analyse_batch", "aggregate")
     g.add_edge("aggregate", "write_brief")
     g.add_edge("write_brief", END)
-    return g.compile(checkpointer=checkpointer or MemorySaver())
+    saver = checkpointer or MemorySaver()
+    saver.serde = JsonPlusSerializer(allowed_msgpack_modules=ALLOWED)
+    return g.compile(checkpointer=saver)

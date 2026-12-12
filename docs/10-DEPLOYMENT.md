@@ -75,7 +75,7 @@ instead of a fixed number of free hours. Those credits are shared with eduflex.
 
 | File | Content |
 |---|---|
-| `Dockerfile` | `python:3.12-slim`; dependencies installed with `uv` from the lock file; runs as a non-root user; starts `uvicorn scout.web:app --host 0.0.0.0 --port 8000 --workers 1`. One worker, so the concurrent-run limit holds. |
+| `Dockerfile` | `python:3.12-slim`; dependencies installed with `uv` from the lock file; runs as a non-root user; starts `uvicorn --factory scout.server:make_app --host 0.0.0.0 --port 8000 --workers 1`. One worker, so the concurrent-run limit holds. |
 | `.dockerignore` | Excludes `.env`, `.git`, `runs/`, tests and caches, so no secret or run data enters the image. |
 | `compose.yaml` | `app` (env file `.env`, restart `unless-stopped`, port 8000 not published to the host) and `caddy` (ports 80 and 443, `Caddyfile`, volume for certificates). |
 | `Caddyfile` | The site name, `basic_auth` with the hashed password, `reverse_proxy app:8000`. |
