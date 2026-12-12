@@ -2,12 +2,30 @@
 
 from langchain_core.exceptions import OutputParserException
 from langchain_core.runnables import RunnableLambda
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
 from pydantic import ValidationError
 
-from scout.config import Settings
+from scout.config import ConfigError, Settings
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1"
+
+
+def make_chat(model: str, settings: Settings):
+    """Gemini models use Google's own client (it keeps Gemini 3 thought signatures); the rest use OpenRouter."""
+    if model.startswith("gemini"):
+        if settings.gemini_api_key is None:
+            raise ConfigError("GEMINI_API_KEY is missing in .env.")
+        return ChatGoogleGenerativeAI(
+            model=model, google_api_key=settings.gemini_api_key.get_secret_value(),
+            temperature=0, timeout=60, max_retries=2, max_output_tokens=4096,
+        )  # fmt: skip
+    if settings.openrouter_api_key is None:
+        raise ConfigError("OPENROUTER_API_KEY is missing in .env.")
+    return ChatOpenAI(
+        model=model, base_url=OPENROUTER_URL, api_key=settings.openrouter_api_key,
+        temperature=0, timeout=60, max_retries=2, max_tokens=4096,
+    )  # fmt: skip
 
 
 def call_with_repair(runnable, messages):
@@ -20,13 +38,7 @@ def call_with_repair(runnable, messages):
 
 
 def build_llms(settings: Settings):
-    def chat(model: str) -> ChatOpenAI:
-        return ChatOpenAI(
-            model=model, base_url=OPENROUTER_URL, api_key=settings.openrouter_api_key,
-            temperature=0, timeout=60, max_retries=2, max_tokens=4096,
-        )  # fmt: skip
-
-    main, backup = chat(settings.llm_model), chat(settings.fallback_model)
+    main, backup = make_chat(settings.llm_model, settings), make_chat(settings.fallback_model, settings)
 
     def structured(schema):
         def with_repair(model):

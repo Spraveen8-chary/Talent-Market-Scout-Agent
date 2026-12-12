@@ -33,7 +33,10 @@ class Settings(BaseSettings):
 
     adzuna_app_id: str
     adzuna_app_key: SecretStr
-    openrouter_api_key: SecretStr = Field(validation_alias=AliasChoices("OPENROUTER_API_KEY", "OPEN_ROUTER_API_KEY"))
+    openrouter_api_key: SecretStr | None = Field(
+        None, validation_alias=AliasChoices("OPENROUTER_API_KEY", "OPEN_ROUTER_API_KEY")
+    )
+    gemini_api_key: SecretStr | None = None
     llm_model: str = Field("openai/gpt-4o-mini", validation_alias=AliasChoices("LLM_MODEL", "OPEN_ROUTER_MODEL"))
     fallback_model: str = "google/gemini-3.5-flash"
     mongodb_uri: SecretStr | None = None

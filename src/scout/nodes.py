@@ -135,7 +135,7 @@ def fetch_agent(state, deps: Deps) -> dict:
             for i, t in enumerate(plan_.title_variants)
         ]
         notes.append(Note(kind="data", node="fetch_agent", text="The model made no search; the plan was used."))
-    ai = AIMessage(content=ai.content, tool_calls=calls, id=ai.id)
+    ai = ai.model_copy(update={"tool_calls": calls})  # keep the original message: Gemini needs its signatures back
     return {"messages": [ai], "agent_turns": state.get("agent_turns", 0) + 1, "notes": notes}
 
 

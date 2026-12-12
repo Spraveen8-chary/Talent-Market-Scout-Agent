@@ -126,3 +126,12 @@ def test_request_budget_is_a_hard_cap():
 
 def test_supported_countries_include_samples():
     assert {"in", "us", "gb"} <= SUPPORTED_COUNTRIES
+
+
+@respx.mock
+def test_budget_is_counted_per_run_using_the_thread_id():
+    respx.get(url__regex=r".*").respond(json={"count": 1, "results": [RAW]})
+    c = client()
+    args = {"what": "x", "where": "y", "country": "in", "max_days_old": 30}
+    make_search_tool(c).invoke(args, config={"configurable": {"thread_id": "run-1"}})
+    assert c.requests == {"run-1": 1}

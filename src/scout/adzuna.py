@@ -170,7 +170,11 @@ def make_search_tool(client: AdzunaClient) -> StructuredTool:
     """Build the search_jobs tool the fetch model is allowed to call."""
 
     def search_jobs(
-        what: str, where: str, country: str, max_days_old: int = 30, config: RunnableConfig | None = None
+        what: str,
+        where: str,
+        country: str,
+        max_days_old: int = 30,
+        config: RunnableConfig = None,  # noqa: RUF013
     ) -> tuple[str, SearchArtifact]:
         """Search real job postings. what: job title; where: city or region; country: Adzuna code such as in, us, gb;
         max_days_old: only postings newer than this (1-90)."""
