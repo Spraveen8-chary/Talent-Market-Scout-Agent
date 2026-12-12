@@ -30,3 +30,11 @@ def intake_user(raw: str, qa) -> str:
     for item in qa:
         text += f"\nQ: {item.question}\nA: {item.answer or '(no preference)'}"
     return text
+
+
+BRIEF_SYSTEM = f"""You write a market brief for a hiring manager from the statistics given. Plain English, short.
+Every number you write must be copied exactly from a statistic's value; never compute, round or invent numbers.
+Give 3 to 8 insights; each uses one evidence_key from the list and quotes only that statistic's numbers.
+job_title: the best title to advertise. top_skills: from the skills statistic only.
+Outlook: Favourable = many postings from many employers and pay is clear; Hard to fill = few postings or few
+employers or skills are scarce; otherwise Competitive. Give a one-line reason using the numbers. {DATA_RULE}"""

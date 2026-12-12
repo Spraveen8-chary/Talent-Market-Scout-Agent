@@ -3,13 +3,34 @@
 from langchain_core.messages import AIMessage
 from langchain_core.tools import tool
 
-from scout.models import BatchExtraction, Posting, PostingExtraction, SearchArtifact
+from scout.models import (
+    BatchExtraction,
+    BriefDraft,
+    HiringOutlook,
+    InsightDraft,
+    Posting,
+    PostingExtraction,
+    SearchArtifact,
+)
+
+DEFAULT_DRAFT = BriefDraft(
+    summary="Demand looks steady.",
+    insights=[
+        InsightDraft(dimension="demand", finding="Many postings were found.", evidence_key="demand.relevant_postings"),
+        InsightDraft(dimension="skills", finding="SQL is the top skill.", evidence_key="skills.top"),
+        InsightDraft(dimension="demand", finding="Several employers hire.", evidence_key="demand.distinct_employers"),
+    ],
+    job_title="Data Analyst",
+    top_skills=["SQL"],
+    outlook=HiringOutlook(rating="Competitive", reason="Steady demand."),
+)
 
 
 class FakeLLM:
     """structured(schema) returns the next scripted answer for that schema; fetch_llm replays tool calls."""
 
     def __init__(self, answers: dict, tool_calls: list[list[dict]] | None = None):
+        answers = {BriefDraft: DEFAULT_DRAFT, **answers}
         self.answers = {k: list(v) if isinstance(v, list) else [v] for k, v in answers.items()}
         self._calls = list(tool_calls or [])
         self.calls: list[str] = []

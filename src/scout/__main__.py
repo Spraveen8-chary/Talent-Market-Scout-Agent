@@ -3,14 +3,18 @@
 import argparse
 import logging
 import sys
+from pathlib import Path
 
 from langgraph.checkpoint.memory import MemorySaver
 
 from scout.adzuna import AdzunaClient, make_search_tool
+from scout.brief import to_markdown
 from scout.config import ConfigError, load_settings
 from scout.graph import build_graph
 from scout.llm import build_llms
+from scout.models import MarketBrief
 from scout.nodes import Deps
+from scout.outputs import save_run
 from scout.runner import Runner
 
 
@@ -29,6 +33,7 @@ def build_runner() -> Runner:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="scout", description="Write a hiring market brief.")
     parser.add_argument("request", help='e.g. "Data Analyst, Bangalore"')
+    parser.add_argument("--out", default="runs", help="folder for brief.json / brief.md (default: runs)")
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -47,7 +52,10 @@ def main(argv: list[str] | None = None) -> int:
     if result.status == "error":
         print(result.error, file=sys.stderr)
         return 2 if "keys were rejected" in result.error else 1
-    print(result.brief)
+    postings = (result.state or {}).get("postings", [])
+    folder = save_run(result.brief, postings, Path(args.out), args.request)
+    print(to_markdown(MarketBrief.model_validate(result.brief), postings))
+    print(f"Saved to {folder}")
     return 0
 
 

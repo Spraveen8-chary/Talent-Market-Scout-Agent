@@ -1,12 +1,14 @@
 """Graph nodes and routing functions (see docs/03-STATE-MACHINE.md)."""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.types import Send, interrupt
 
 from scout import prompts
+from scout.brief import assemble_brief, check_draft, no_data_brief
 from scout.config import (
     BATCH_SIZE,
     MAX_AGENT_TURNS_PER_ROUND,
@@ -19,13 +21,14 @@ from scout.config import (
 from scout.models import (
     QA,
     BatchExtraction,
+    BriefDraft,
     IntakeResult,
     Note,
     PostingExtraction,
     SearchArtifact,
     SearchPlan,
 )
-from scout.stats import dedupe
+from scout.stats import build_stats, dedupe
 
 # ---- routing: pure functions, they read state and return the next node ----
 
@@ -76,6 +79,7 @@ class Deps:
     structured: Callable  # schema -> object with .invoke(messages)
     fetch_llm: Callable  # messages -> AIMessage (model with search_jobs bound)
     search_tool: object
+    today: Callable = field(default=lambda: datetime.now(UTC))
 
 
 def _msgs(system: str, user: str) -> list:
@@ -140,10 +144,11 @@ def fetch_agent(state, deps: Deps) -> dict:
 
 
 def collect(state) -> dict:
-    found, notes = [], []
+    found, notes, total = [], [], 0
     for m in state["messages"]:
         if isinstance(m, ToolMessage) and isinstance(m.artifact, SearchArtifact):
             found += m.artifact.postings
+            total += m.artifact.total_count
             notes += m.artifact.notes
     # tool notes are re-read every time collect runs; keep only those not already in state
     old = {n.model_dump_json() for n in state.get("notes", [])}
@@ -151,6 +156,7 @@ def collect(state) -> dict:
     return {
         "postings": dedupe(found),
         "fetch_attempts": state.get("fetch_attempts", 0) + 1,
+        "adzuna_total": total,
         "notes": fresh,
     }
 
@@ -174,12 +180,38 @@ def analyse_batch(batch_input: dict, deps: Deps) -> dict:
     return {"extractions": items}
 
 
-def aggregate(state) -> dict:
-    relevant = [e for e in state.get("extractions", []) if e.relevant]
-    return {"stats": {"relevant_postings": len(relevant)}}
+def aggregate(state, deps: Deps) -> dict:
+    stats = build_stats(state["postings"], state.get("extractions", []), state["request"], deps.today())
+    return {"stats": stats}
 
 
-def write_brief(state) -> dict:
-    # Day 1 skeleton: the real brief (LLM draft + code-computed stats) is built on Day 2.
-    no_data = not state.get("postings")
-    return {"brief": {"no_data": no_data, "relevant": (state.get("stats") or {}).get("relevant_postings", 0)}}
+def write_brief(state, deps: Deps) -> dict:
+    request, postings, now = state.get("request"), state.get("postings") or [], deps.today()
+    common = {
+        "notes": state.get("notes", []),
+        "qa": state.get("qa", []),
+        "plan": state.get("plan"),
+        "fetch_rounds": state.get("fetch_attempts", 0),
+        "now": now,
+        "request_text": state.get("raw_request"),
+    }
+    if not request or not postings:
+        return {"brief": no_data_brief(request, **common).model_dump(mode="json")}
+    stats = state["stats"]
+    extractions = state.get("extractions", [])
+    facts = "\n".join(f"{s.key} | {s.label} | {s.display} | n={s.n}" for s in stats.stats.values())
+    user = f"Request: {request.model_dump_json()}\nStatistics (key | label | value | postings):\n{facts}"
+    draft: BriefDraft = deps.structured(BriefDraft).invoke(_msgs(prompts.BRIEF_SYSTEM, user))
+    if problems := check_draft(draft, stats):  # one repair round; assemble_brief drops whatever is still wrong
+        fix = f"{user}\nYour draft had these problems, fix them:\n- " + "\n- ".join(problems)
+        draft = deps.structured(BriefDraft).invoke(_msgs(prompts.BRIEF_SYSTEM, fix))
+    brief = assemble_brief(
+        draft,
+        stats,
+        postings,
+        extractions,
+        request,
+        adzuna_total=state.get("adzuna_total", 0),
+        **common,
+    )
+    return {"brief": brief.model_dump(mode="json")}

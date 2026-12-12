@@ -91,7 +91,8 @@ class ScoutState(TypedDict, total=False):
     fetch_attempts: int
     postings: list[Posting]
     extractions: Annotated[list[PostingExtraction], operator.add]
-    stats: dict | None
+    stats: Any
+    adzuna_total: int
     brief: dict | None
     notes: Annotated[list[Note], operator.add]
 

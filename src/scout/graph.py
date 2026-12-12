@@ -20,8 +20,8 @@ def build_graph(deps: nodes.Deps, checkpointer=None):
     g.add_node("collect", nodes.collect)
     g.add_node("broaden", nodes.broaden)
     g.add_node("analyse_batch", partial(nodes.analyse_batch, deps=deps))
-    g.add_node("aggregate", nodes.aggregate)
-    g.add_node("write_brief", nodes.write_brief)
+    g.add_node("aggregate", partial(nodes.aggregate, deps=deps))
+    g.add_node("write_brief", partial(nodes.write_brief, deps=deps))
 
     g.add_edge(START, "intake")
     g.add_conditional_edges("intake", nodes.route_after_intake, ["clarify", "plan", "write_brief"])
