@@ -17,7 +17,7 @@ postings, and a sentence whose numbers do not match the data is removed.
 
 ## Live demo
 
-**https://16-176-87-111.sslip.io** (online until 18 December 2026)
+**https://16-176-87-111.sslip.io**
 
 The page asks for a username and password. They are in the submission email, not here, because every brief
 calls paid APIs. A brief takes 2 to 3 minutes. Try "Engineer, Texas" to see the follow-up questions, or tick
