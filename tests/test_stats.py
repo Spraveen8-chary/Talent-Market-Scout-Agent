@@ -10,6 +10,7 @@ from scout.stats import (
     confidence,
     dedupe,
     format_money,
+    outlook_rating,
     salary_summary,
     skill_counts,
 )
@@ -164,3 +165,21 @@ def test_employer_suffixes_merge_into_one_employer():
     st = build_stats(postings, [ex(str(i)) for i in range(len(names))], REQ, TODAY).stats
     assert st["demand.distinct_employers"].value == 3
     assert st["demand.top_employers"].value[0] == {"employer": "Oracle", "count": 3}
+
+
+@pytest.mark.parametrize(
+    "spellings,expected",
+    [(["python", "python", "Python"], "Python"), (["sql"], "SQL"), (["tableau"], "Tableau"),
+     (["data analysis"], "Data Analysis"), (["dbt", "DBT"], "dbt"), (["pandas"], "pandas")],
+)  # fmt: skip
+def test_skill_names_are_shown_with_proper_capitals(spellings, expected):
+    assert skill_counts([ex(str(i), [s]) for i, s in enumerate(spellings)])[0]["skill"] == expected
+
+
+@pytest.mark.parametrize(
+    "postings,employers,recent_7d,expected",
+    [(20, 8, 0.2, "Favourable"), (54, 45, 0.39, "Competitive"), (29, 20, 0.3, "Competitive"),
+     (265, 143, 0.48, "Hard to fill"), (265, 143, 0.2, "Competitive")],
+)  # fmt: skip
+def test_outlook_rating_follows_a_fixed_rule(postings, employers, recent_7d, expected):
+    assert outlook_rating(postings, employers, recent_7d) == expected

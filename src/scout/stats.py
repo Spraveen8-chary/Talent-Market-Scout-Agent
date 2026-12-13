@@ -5,7 +5,14 @@ import statistics
 from collections import Counter, defaultdict
 from datetime import datetime
 
-from scout.config import MAX_POSTINGS, MIN_SALARY_SAMPLES
+from scout.config import (
+    COMPETITIVE_MIN_EMPLOYERS,
+    COMPETITIVE_MIN_POSTINGS,
+    HARD_TO_FILL_MIN_POSTINGS,
+    HARD_TO_FILL_MIN_RECENT_7D,
+    MAX_POSTINGS,
+    MIN_SALARY_SAMPLES,
+)
 from scout.models import HiringRequest, MarketStats, Posting, PostingExtraction, Stat
 
 HOURS_PER_YEAR = 2080  # 40 hours x 52 weeks
@@ -109,6 +116,11 @@ SKILL_ALIASES = {
     "aws": "AWS", "amazon web services": "AWS",
     "gcp": "Google Cloud", "google cloud": "Google Cloud", "google cloud platform": "Google Cloud",
     "ml": "Machine Learning", "machine learning": "Machine Learning",
+    "sql": "SQL", "etl": "ETL", "sas": "SAS", "sap": "SAP", "api": "API", "apis": "API", "html": "HTML",
+    "css": "CSS", "ai": "AI", "nlp": "NLP", "llm": "LLM", "llms": "LLM", "ci cd": "CI/CD", "r": "R", "c": "C",
+    "c++": "C++", "c#": "C#", "net": ".NET", "typescript": "TypeScript", "github": "GitHub",
+    "pytorch": "PyTorch", "tensorflow": "TensorFlow", "mysql": "MySQL", "mongodb": "MongoDB", "ios": "iOS",
+    "dbt": "dbt", "pandas": "pandas", "numpy": "numpy", "scikit learn": "scikit-learn",  # lowercase by design
 }  # fmt: skip
 
 
@@ -118,6 +130,15 @@ def canonical_skill(raw: str) -> tuple[str, str]:
     if key in SKILL_ALIASES:
         return SKILL_ALIASES[key].lower(), SKILL_ALIASES[key]
     return key, raw.strip()
+
+
+def _skill_name(spellings: Counter) -> str:
+    """Prefer a spelling with capitals ('Python' over 'python'); else capitalise each word."""
+    names = [s for s, _ in spellings.most_common()]
+    cased = [s for s in names if s != s.lower()]
+    if cased or names[0] in SKILL_ALIASES.values():
+        return (cased or names)[0]
+    return " ".join(w[:1].upper() + w[1:] for w in names[0].split())
 
 
 def skill_counts(extractions: list[PostingExtraction]) -> list[dict]:
@@ -133,7 +154,7 @@ def skill_counts(extractions: list[PostingExtraction]) -> list[dict]:
         counts.update(keys)
     total = len(usable) or 1
     return [
-        {"skill": spellings[k].most_common(1)[0][0], "count": c, "share": round(c / total, 3)}
+        {"skill": _skill_name(spellings[k]), "count": c, "share": round(c / total, 3)}
         for k, c in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
     ]
 
@@ -141,6 +162,15 @@ def skill_counts(extractions: list[PostingExtraction]) -> list[dict]:
 # ---- confidence ----
 def confidence(n: int) -> str:
     return "High" if n >= 30 else "Medium" if n >= 10 else "Low"
+
+
+def outlook_rating(relevant: int, employers: int, recent_7d: float) -> str:
+    """Hiring outlook from demand: the same numbers always give the same rating."""
+    if relevant >= HARD_TO_FILL_MIN_POSTINGS and recent_7d >= HARD_TO_FILL_MIN_RECENT_7D:
+        return "Hard to fill"
+    if employers >= COMPETITIVE_MIN_EMPLOYERS or relevant >= COMPETITIVE_MIN_POSTINGS:
+        return "Competitive"
+    return "Favourable"
 
 
 # ---- build everything ----
