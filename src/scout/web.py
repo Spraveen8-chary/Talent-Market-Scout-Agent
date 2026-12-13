@@ -1,4 +1,4 @@
-"""Web app: a small JSON API plus the static page in web/ (docs/10-DEPLOYMENT.md)."""
+"""Web app: a small JSON API plus the static page in web/ (docs/08-DEPLOYMENT.md)."""
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
