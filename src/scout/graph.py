@@ -59,10 +59,11 @@ def build_graph(deps: nodes.Deps, checkpointer=None):
     g.add_conditional_edges("approve_plan", nodes.route_after_approval, ["plan", "fetch_agent"])
     g.add_conditional_edges("fetch_agent", nodes.route_after_fetch_agent, ["tools", "collect"])
     g.add_conditional_edges("tools", nodes.route_after_tools, ["fetch_agent", "collect"])
-    g.add_conditional_edges("collect", nodes.route_after_collect, ["broaden", "analyse_batch", "write_brief"])
+    after_collect = ["broaden", "analyse_batch", "aggregate", "write_brief"]
+    g.add_conditional_edges("collect", nodes.route_after_collect, after_collect)
     g.add_edge("broaden", "fetch_agent")
     g.add_edge("analyse_batch", "aggregate")
-    g.add_edge("aggregate", "write_brief")
+    g.add_conditional_edges("aggregate", nodes.route_after_aggregate, ["broaden", "write_brief"])
     g.add_edge("write_brief", END)
     saver = checkpointer or MemorySaver()
     saver.serde = JsonPlusSerializer(allowed_msgpack_modules=ALLOWED)

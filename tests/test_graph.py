@@ -167,3 +167,24 @@ def test_too_few_relevant_postings_give_a_no_data_brief(relevant):
     assert ("none matched" if relevant == 0 else f"only {relevant} matched") in brief["summary"]
     assert brief["run_notes"]["unique_postings_fetched"] == 10 and brief["run_notes"]["adzuna_total_matches"] == 212
     assert llm.calls == []  # nothing for the model to write about
+
+
+def test_many_postings_but_few_relevant_widens_the_search_and_reads_each_posting_once():
+    from scout.models import PostingExtraction
+
+    postings = make_postings(40)
+    none_match = BatchExtraction(items=[PostingExtraction(posting_id=p.id, relevant=False) for p in postings])
+    calls = [[SEARCH_CALL], [SEARCH_CALL], [SEARCH_CALL]]
+    llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN, BatchExtraction: none_match}, calls)
+    graph, cfg = run(llm, postings)
+    out = graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)
+    assert out["fetch_attempts"] == 3
+    assert sum(n.kind == "broaden" for n in out["notes"]) == 2
+    assert len(out["extractions"]) == 40 and llm.calls.count("BatchExtraction") == 2
+    assert out["brief"]["no_data"] is True
+
+
+def test_enough_relevant_postings_do_not_widen_the_search():
+    llm = FakeLLM({IntakeResult: CLEAR, SearchPlan: PLAN, BatchExtraction: batch_answer()}, [[SEARCH_CALL]])
+    graph, cfg = run(llm, make_postings(40))
+    assert graph.invoke({"raw_request": "Data Analyst, Bangalore"}, cfg)["fetch_attempts"] == 1

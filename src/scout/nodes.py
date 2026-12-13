@@ -59,24 +59,32 @@ def route_after_tools(state) -> str:
     return "fetch_agent" if state.get("agent_turns", 0) < MAX_AGENT_TURNS_PER_ROUND else "collect"
 
 
+def _rounds_used_up(state) -> bool:
+    return state.get("fetch_attempts", 0) > MAX_BROADEN_ROUNDS
+
+
 def route_after_collect(state):
     postings = state.get("postings", [])
-    rounds_used_up = state.get("fetch_attempts", 0) > MAX_BROADEN_ROUNDS
-    if not postings and rounds_used_up:
+    if not postings and _rounds_used_up(state):
         return "write_brief"
-    if len(postings) >= MIN_POSTINGS or (postings and rounds_used_up):
-        return [
-            Send(
-                "analyse_batch",
-                {
-                    "batch": postings[i : i + BATCH_SIZE],
-                    "batch_index": i // BATCH_SIZE,
-                    "request": state.get("request"),
-                },
-            )
-            for i in range(0, len(postings), BATCH_SIZE)
-        ]
-    return "broaden"
+    if len(postings) < MIN_POSTINGS and not _rounds_used_up(state):
+        return "broaden"
+    done = {e.posting_id for e in state.get("extractions", [])}
+    new = [p for p in postings if p.id not in done]  # a wider search returns earlier postings too
+    if not new:
+        return "aggregate"
+    return [
+        Send("analyse_batch", {"batch": new[i : i + BATCH_SIZE], "batch_index": i // BATCH_SIZE,
+                               "request": state.get("request")})
+        for i in range(0, len(new), BATCH_SIZE)
+    ]  # fmt: skip
+
+
+def route_after_aggregate(state) -> str:
+    """Many postings can still be for other jobs; widen the search while too few match the role."""
+    if state["stats"].relevant_postings < MIN_POSTINGS and not _rounds_used_up(state):
+        return "broaden"
+    return "write_brief"
 
 
 # ---- nodes ----
