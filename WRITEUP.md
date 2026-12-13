@@ -5,11 +5,34 @@
 One LangGraph `StateGraph` over a typed state, `ScoutState`. It holds the request, the questions and answers, the
 plan, the postings, the per-posting analysis, the statistics, run notes and the brief.
 
-```text
-intake -> clear? -> plan -> [approve_plan] -> fetch_agent <-> tools -> collect -> enough? -> analyse_batch x N
-   ^        | no                                    ^                        | no               |
-   +-- clarify (pause)                              +------ broaden <--------+---- aggregate -> enough match? -> write_brief
+```mermaid
+flowchart TD
+    start([Hiring request]) --> intake
+    intake -->|clear| plan
+    intake -->|unclear| clarify[["clarify<br/>pause: 1 to 3 questions"]]
+    clarify -->|answers| intake
+    intake -->|still unclear after 2 rounds<br/>and nothing usable| write_brief
+    plan --> approve_plan[["approve_plan<br/>optional pause: review plan"]]
+    approve_plan -->|change asked| plan
+    approve_plan -->|approved| fetch_agent
+    fetch_agent -->|tool call| tools["tools<br/>search_jobs @tool"]
+    tools -->|results| fetch_agent
+    fetch_agent -->|done searching| collect
+    collect -->|under 30 postings,<br/>rounds left| broaden
+    broaden --> fetch_agent
+    collect -->|Send: one batch<br/>per 20 new postings| analyse_batch["analyse_batch x N<br/>in parallel"]
+    collect -->|no new postings| aggregate
+    collect -->|no postings at all| write_brief
+    analyse_batch --> aggregate
+    aggregate -->|under 30 match the role,<br/>rounds left| broaden
+    aggregate -->|enough| write_brief
+    write_brief --> done([MarketBrief: JSON + Markdown])
+
+    classDef pause fill:#fde68a,stroke:#b45309,color:#000
+    class clarify,approve_plan pause
 ```
+
+Yellow nodes are the human-in-the-loop pauses. A search widens at most twice.
 
 - **intake** turns the request into a `HiringRequest` (role, place, country, seniority, work mode, currency) and says
   whether it is clear.
