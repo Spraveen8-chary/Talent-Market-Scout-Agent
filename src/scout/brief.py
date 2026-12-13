@@ -233,8 +233,9 @@ def no_data_brief(
     role, where = (request.role, request.location) if request else ("", "")
     summary = "No market data available: no postings could be found or the request could not be searched."
     if fetched:
-        summary = (f"{fetched} postings were read and only {relevant} matched the role, too few to judge the "
-                   "market. Try a broader job title or a larger place.")  # fmt: skip
+        matched = f"only {relevant} matched the role" if relevant else "none matched the role"
+        summary = (f"{fetched} postings were read and {matched}, too few to judge the market. "
+                   "Try a broader job title or a larger place.")  # fmt: skip
     return MarketBrief(
         role=role,
         location=where,
