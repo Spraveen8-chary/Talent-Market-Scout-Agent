@@ -3,17 +3,17 @@
   "role": "Data Analyst",
   "location": "Bangalore",
   "no_data": false,
-  "summary": "The Data Analyst job market in Bangalore shows active hiring across a wide range of companies. Employers are looking for candidates skilled in analytics, business intelligence, and database query tools. High employer participation indicates a competitive environment for attracting talent.",
+  "summary": "The hiring market for Data Analyst positions in Bangalore reflects active recruitment across multiple organisations. Employers are prioritizing talent proficient in business intelligence and reporting tools. Demand remains steady with a high concentration of active hiring managers in the region.",
   "insights": [
     {
       "dimension": "demand",
-      "finding": "Market demand is reflected by 54 relevant postings in this region.",
+      "finding": "There are 63 relevant postings currently listed in Bangalore.",
       "evidence_key": "demand.relevant_postings",
-      "evidence_postings": 54,
+      "evidence_postings": 63,
       "confidence": "High",
       "evidence_posting_ids": [
-        "5983734064",
         "5969568911",
+        "5983734064",
         "5989783492",
         "5987239980",
         "5972370915"
@@ -21,13 +21,13 @@
     },
     {
       "dimension": "demand",
-      "finding": "Recent posting activity is high, with 39% posted in the last 7 days.",
-      "evidence_key": "demand.recent_7d_share",
-      "evidence_postings": 54,
+      "finding": "Hiring is spread across 51 different employers seeking talent.",
+      "evidence_key": "demand.distinct_employers",
+      "evidence_postings": 63,
       "confidence": "High",
       "evidence_posting_ids": [
-        "5983734064",
         "5969568911",
+        "5983734064",
         "5989783492",
         "5987239980",
         "5972370915"
@@ -35,25 +35,41 @@
     },
     {
       "dimension": "compensation",
-      "finding": "Salary details are rarely published, as only 6% of postings show a salary.",
-      "evidence_key": "pay.disclosure_share",
-      "evidence_postings": 54,
-      "confidence": "High",
+      "finding": "The median salary for this position is 14,50,000 INR per year.",
+      "evidence_key": "pay.median",
+      "evidence_postings": 5,
+      "confidence": "Low",
       "evidence_posting_ids": [
         "5987233012",
         "5997996462",
-        "5964494066"
+        "5964494066",
+        "5967974292",
+        "5993596793"
+      ]
+    },
+    {
+      "dimension": "compensation",
+      "finding": "The middle salary range spans from 11,00,000 INR to 16,00,000 INR per year.",
+      "evidence_key": "pay.middle_50",
+      "evidence_postings": 5,
+      "confidence": "Low",
+      "evidence_posting_ids": [
+        "5987233012",
+        "5997996462",
+        "5964494066",
+        "5967974292",
+        "5993596793"
       ]
     },
     {
       "dimension": "skills",
-      "finding": "The most requested skills include AI (4), Business Intelligence (4), Data Analytics (4), Power BI (3), SQL (3).",
+      "finding": "Top requested capabilities include Power BI (5), SQL (5), Business Intelligence (4), AI (3), Data Analysis (3), Data Science (3), Reporting (3), Analytics (2), Dashboards (2), Data Engineering (2).",
       "evidence_key": "skills.top",
-      "evidence_postings": 54,
+      "evidence_postings": 63,
       "confidence": "High",
       "evidence_posting_ids": [
-        "5983734064",
         "5969568911",
+        "5983734064",
         "5987239980",
         "5972370915",
         "5982300432"
@@ -62,20 +78,26 @@
   ],
   "recommendations": {
     "job_title": "Data Analyst",
-    "salary_band": null,
-    "salary_band_note": "Not enough data: fewer than 5 postings showed a usable salary.",
+    "salary_band": {
+      "low": 1100000,
+      "high": 1600000,
+      "currency": "INR",
+      "period": "annual",
+      "sample_size": 5
+    },
+    "salary_band_note": null,
     "top_skills": [
-      "AI",
-      "Business Intelligence",
-      "Data Analytics",
       "Power BI",
       "SQL",
-      "Application Development"
+      "Business Intelligence",
+      "AI",
+      "Data Analysis",
+      "Data Science"
     ]
   },
   "outlook": {
     "rating": "Competitive",
-    "reason": "There are 45 different employers vying for talent across 54 relevant postings."
+    "reason": "The market is Competitive with 63 relevant postings across 51 different employers."
   },
   "run_notes": {
     "request_text": "Data Analyst, Bangalore",
@@ -83,10 +105,10 @@
     "search_plan": {
       "title_variants": [
         "Data Analyst",
-        "Junior Data Analyst",
         "Senior Data Analyst",
         "Business Intelligence Analyst",
-        "Data Analytics Specialist"
+        "Data Analytics Specialist",
+        "BI Analyst"
       ],
       "where": "Bangalore",
       "country": "in",
@@ -94,15 +116,17 @@
       "target_postings": 150
     },
     "fetch_rounds": 1,
-    "adzuna_total_matches": 246,
-    "unique_postings_fetched": 114,
-    "postings_relevant": 54,
-    "salary_samples": 3,
-    "assumptions": [],
+    "adzuna_total_matches": 274,
+    "unique_postings_fetched": 134,
+    "postings_relevant": 63,
+    "salary_samples": 5,
+    "assumptions": [
+      "Country set to 'in' (India) based on location Bangalore."
+    ],
     "warnings": [
       "Skill counts come from short description snippets and are a lower bound."
     ],
     "data_source": "Adzuna Jobs API",
-    "generated_at": "2026-12-13T05:17:36.643183Z"
+    "generated_at": "2026-12-13T06:10:14.338960Z"
   }
 }
