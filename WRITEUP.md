@@ -7,22 +7,22 @@ plan, the postings, the per-posting analysis, the statistics, run notes and the 
 
 ```mermaid
 flowchart TD
-    start([Hiring request]) --> intake
-    intake -->|clear| plan
-    intake -->|unclear| clarify[["clarify<br/>pause: 1 to 3 questions"]]
+    start([Hiring request]) --> intake["Step 1: intake"]
+    intake -->|clear| plan["Step 3: plan"]
+    intake -->|unclear| clarify[["Step 2: clarify<br/>pause: 1 to 3 questions"]]
     clarify -->|answers| intake
     intake -->|still unclear after 2 rounds<br/>and nothing usable| write_brief
-    plan --> approve_plan[["approve_plan<br/>optional pause: review plan"]]
+    plan --> approve_plan[["Step 4: approve_plan<br/>optional pause: review plan"]]
     approve_plan -->|change asked| plan
-    approve_plan -->|approved| fetch_agent
-    fetch_agent -->|tool call| tools["tools<br/>search_jobs @tool"]
+    approve_plan -->|approved| fetch_agent["Step 5: fetch_agent"]
+    fetch_agent -->|tool call| tools["Step 6: tools<br/>search_jobs @tool"]
     tools -->|results| fetch_agent
-    fetch_agent -->|done searching| collect
-    collect -->|under 30 postings,<br/>rounds left| broaden
+    fetch_agent -->|done searching| collect["Step 7: collect"]
+    collect -->|under 30 postings,<br/>rounds left| broaden["Step 8: broaden"]
     broaden --> fetch_agent
-    collect -->|Send: one batch<br/>per 20 new postings| analyse_batch["analyse_batch x N<br/>in parallel"]
-    collect -->|no new postings| aggregate
-    collect -->|no postings at all| write_brief
+    collect -->|Send: one batch<br/>per 20 new postings| analyse_batch["Step 9: analyse_batch x N<br/>in parallel"]
+    collect -->|no new postings| aggregate["Step 10: aggregate"]
+    collect -->|no postings at all| write_brief["Step 11: write_brief"]
     analyse_batch --> aggregate
     aggregate -->|under 30 match the role,<br/>rounds left| broaden
     aggregate -->|enough| write_brief
@@ -34,17 +34,21 @@ flowchart TD
 
 Yellow nodes are the human-in-the-loop pauses. A search widens at most twice.
 
-- **intake** turns the request into a `HiringRequest` (role, place, country, seniority, work mode, currency) and says
-  whether it is clear.
-- **plan** writes a `SearchPlan`. **fetch_agent** is the model bound to the `search_jobs` `@tool`; it picks the
-  searches. The tool gives the model a short summary and passes the postings along separately, so the model never
-  copies data.
-- **collect** removes duplicates. If fewer than 30 postings came back, **broaden** widens the search, at most twice.
-- **analyse_batch** runs once per 20 postings, in parallel with `Send`. It marks each posting as on-role or not and
-  lists its skills. **aggregate** computes everything in plain Python. If fewer than 30 postings match the role, the
-  graph goes back to **broaden** while rounds are left.
-- **write_brief** rates the outlook with a fixed rule, asks the model only for wording, checks every number against
-  the statistics, retries once, then builds the `MarketBrief`.
+1. **intake** turns the request into a `HiringRequest` (role, place, country, seniority, work mode, currency) and
+   says whether it is clear.
+2. **clarify** pauses with 1 to 3 questions when it is not, then sends the answers back to intake.
+3. **plan** writes a `SearchPlan`.
+4. **approve_plan** pauses for the user to approve or change the plan, only when they asked to review it.
+5. **fetch_agent** is the model bound to the `search_jobs` `@tool`; it picks the searches.
+6. **tools** runs the searches. It gives the model a short summary and passes the postings along separately, so the
+   model never copies data.
+7. **collect** removes duplicates.
+8. **broaden** widens the search when fewer than 30 postings came back, or fewer than 30 match the role.
+9. **analyse_batch** runs once per 20 postings, in parallel with `Send`. It marks each posting as on-role or not and
+   lists its skills.
+10. **aggregate** computes every number in plain Python.
+11. **write_brief** rates the outlook with a fixed rule, asks the model only for wording, checks every number against
+    the statistics, retries once, then builds the `MarketBrief`.
 
 Why this shape: both decisions are routing functions on conditional edges, so they are easy to see and test. The
 model does the parts that need language; code does every number, so each figure traces back to `postings.json`.
