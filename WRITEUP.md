@@ -30,7 +30,9 @@ intake -> (clear?) -> plan -> approve_plan -> fetch_agent <-> tools -> collect -
   other jobs.
 - **write_brief** asks the model for wording only (`BriefDraft`), checks every number it wrote against the computed
   statistics, retries once with the problems listed, then assembles the final `MarketBrief`. Confidence, posting
-  counts, the salary band and the sample postings all come from code.
+  counts, the salary band, the outlook rating and the sample postings all come from code. The rating rule: Hard to
+  fill at 150 or more relevant postings with at least 40% from the last 7 days; Competitive at 15 or more employers or
+  50 or more postings; Favourable otherwise.
 
 Why this shape: the two decisions the brief asks for are routing functions on conditional edges, so they are visible
 in the graph. The model is used where judgement is needed (meaning, relevance, skills, wording) and code is used for
@@ -59,7 +61,7 @@ generates. When a later request does not make the country clear, `intake` fills 
 - **Salary is often missing.** In Indian cities only 5 to 15% of postings show pay. Below 5 usable salaries there is no
   band, and the brief says how many there were. Adzuna's own estimated salaries are excluded on purpose.
 - **The outlook is a proxy.** Job postings measure demand, not the supply of candidates, so "Favourable" or "Hard to
-  fill" is judged from posting volume, employer spread and recency only. With fewer than 30 relevant postings the page
+  fill" is rated from posting volume, employer spread and recency only. With fewer than 30 relevant postings the page
   marks it as directional.
 - **Relevance is the model's call.** A niche title (for example "Forward deployed engineer") can match many loosely
   related postings, and the model may keep or drop borderline ones inconsistently between runs.

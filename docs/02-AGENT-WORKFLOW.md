@@ -82,7 +82,8 @@ one clear request and one ambiguous request.
 ### 3.7 Report (`write_brief`)
 
 - **Work:** the LLM receives the statistics only, not the postings. It writes a 2 to 3 sentence summary,
-  4 to 8 insights (each linked to one statistic key), a suggested job title, top skills, and the hiring outlook.
+  4 to 8 insights (each linked to one statistic key), a suggested job title, top skills, and the reason for the
+  hiring outlook. The rating itself is set by a fixed rule in code.
 - **Code then:** checks every statistic key exists, every skill is in the counted list, and no new numbers were invented.
   It adds the evidence count and confidence tag to each insight, fills the salary band and run notes from state,
   and renders Markdown.

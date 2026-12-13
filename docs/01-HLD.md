@@ -164,7 +164,7 @@ Full detail is in the [State Machine](03-STATE-MACHINE.md).
    match the role.
 6. **Analyse.** Postings go to the LLM in batches of 20. For each posting it returns: is it relevant, and which skills it asks for.
 7. **Aggregate.** Code computes demand, salary and skill statistics over relevant postings only.
-8. **Write.** The LLM writes the summary, insights and outlook from the statistics. Code validates and assembles the final brief.
+8. **Write.** Code rates the outlook with a fixed rule. The LLM writes the summary, insights and the outlook reason from the statistics. Code validates and assembles the final brief.
 9. **Output.** `brief.json`, `brief.md`, `run.json` (questions, answers, notes) and `postings.json` are written to disk.
 
 ## 9. Non-functional requirements

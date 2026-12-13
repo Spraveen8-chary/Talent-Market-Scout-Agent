@@ -199,7 +199,7 @@ flowchart TD
 | `broaden` | Widens titles, place and date range when too few postings are fetched or too few match the role; at most twice. |
 | `analyse_batch` | One per batch of 20 postings, run in parallel with `Send`. Marks relevance and lists skills named in the text. |
 | `aggregate` | Plain Python: counts, recency, top employers, salary median and middle 50%, skills counted once per posting. |
-| `write_brief` | The model drafts the wording as a `BriefDraft`; code checks every number, retries once, then builds the `MarketBrief`. |
+| `write_brief` | Code rates the outlook with a fixed rule; the model drafts the wording as a `BriefDraft`; code checks every number, retries once, then builds the `MarketBrief`. |
 
 More detail: [WRITEUP.md](WRITEUP.md) and [docs/](docs/README.md).
 
@@ -267,8 +267,8 @@ retries, the statistics, brief checking, prompt-injection text in postings, and 
 - Adzuna returns short description snippets, so skill counts are a lower bound, and broad tags such as "AI" can rank
   high.
 - Many postings do not publish a salary. The brief says how many did, and shows no band below 5.
-- The outlook is judged from demand only (posting volume, employers, recency). There is no data on how many
-  candidates exist.
+- The outlook is rated by a fixed rule from demand only (posting volume, employers, recency). There is no data on
+  how many candidates exist.
 - Saved preferences (the `Store`) are kept in memory and are lost when the server restarts.
 - A run takes 1 to 3 minutes: Adzuna calls are paced for the free plan, and large searches need several model calls.
 

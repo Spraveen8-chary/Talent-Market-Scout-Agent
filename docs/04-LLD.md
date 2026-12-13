@@ -469,6 +469,9 @@ Every limit in the system, in one place.
 | `LLM_MAX_RETRIES` | 1 | One retry on malformed output, then the fallback model, then fail the step gracefully. |
 | `LLM_TEMPERATURE` | 0 | Repeatable output. |
 | `MIN_SALARY_SAMPLES` | 5 | Below 5, a median and quartiles are not meaningful. |
+| `MIN_RELEVANT_FOR_OUTLOOK` | 5 | Below 5 matching postings the brief gives no outlook. |
+| `HARD_TO_FILL_MIN_POSTINGS`, `HARD_TO_FILL_MIN_RECENT_7D` | 150, 0.4 | Outlook rule: a large volume, mostly posted in the last week, is hard to fill. |
+| `COMPETITIVE_MIN_EMPLOYERS`, `COMPETITIVE_MIN_POSTINGS` | 15, 50 | Outlook rule: many employers or postings is competitive; below both, favourable. |
 | `TOP_SKILLS` / `TOP_EMPLOYERS` / `TOP_TITLES` | 10 / 5 / 5 | Enough for a one-page brief. |
 | `DEFAULT_MAX_DAYS_OLD` | 30 | "Currently open" market. Broadened to 60, then 90. |
 | `MAX_REQUEST_CHARS` | 300 | Longer inputs are rejected with a message. |

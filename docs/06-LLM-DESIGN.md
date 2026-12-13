@@ -226,14 +226,12 @@ Write:
   Write each as one clear sentence.
 - job_title: the title to advertise, chosen from titles.top.
 - top_skills: 3 to 8 skills to lead the job description with, chosen from skills.top only.
-- outlook: one rating and a one-sentence reason that names the evidence (see the rubric).
+- outlook: the rating given after the statistics, and a one-sentence reason that names the evidence.
 
-Hiring outlook rubric (the data shows employer demand only, not candidate supply; judge from demand):
-- Hard to fill: very high and fresh demand, for example many relevant postings with a large share posted in
-  the last 7 days and many different employers, or demand for a rare skill mix.
-- Competitive: many employers hiring for the same profile; pay and advert quality will matter.
-- Favourable: modest demand from few employers; standard pay should attract candidates.
-- If the signals are mixed, choose Competitive.
+The rating itself is set by code (`stats.outlook_rating`), so the same numbers always give the same rating:
+- Hard to fill: at least 150 relevant postings and at least 40% of them posted in the last 7 days.
+- Competitive: otherwise, at least 15 different employers or at least 50 relevant postings.
+- Favourable: otherwise.
 
 Write in plain, simple English for a business reader. No jargon, no hype, no emojis.
 ```
@@ -281,7 +279,7 @@ can try (a wider location, a more common title).
 | L2 plan | Default plan: `title_variants=[role]`, `where=location`, `max_days_old=30`, `target_postings=100`. | Fewer title variants; broadening still helps. |
 | L3 fetch | Plan-driven tool calls built by code (§5.3). | None visible; a note is added. |
 | L4 analyse | Postings in the failed batch are kept as relevant (they matched the search) with no skills, and marked "unanalysed". They count for demand and pay, not for skills. | Skill statistics use fewer postings; the evidence count shows it. |
-| L5 write brief | Template brief built from the statistics: fixed sentences for volume, median pay and top skills; outlook "Competitive" with the reason "Automatic summary; the language model was unavailable." | Less polished wording; numbers still correct. |
+| L5 write brief | Template brief built from the statistics: fixed sentences for volume, median pay and top skills; the outlook rating from the rule, with the reason "Automatic summary; the language model was unavailable." | Less polished wording; numbers still correct. |
 
 ## 8. Safety and prompt injection
 
