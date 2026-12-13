@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import httpx
 from langchain_core.runnables import RunnableConfig
-from langchain_core.tools import StructuredTool
+from langchain_core.tools import StructuredTool, tool
 from pydantic import BaseModel
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_none
 
@@ -169,6 +169,7 @@ class AdzunaClient:
 def make_search_tool(client: AdzunaClient) -> StructuredTool:
     """Build the search_jobs tool the fetch model is allowed to call."""
 
+    @tool("search_jobs", response_format="content_and_artifact")
     def search_jobs(
         what: str,
         where: str,
@@ -210,4 +211,4 @@ def make_search_tool(client: AdzunaClient) -> StructuredTool:
         client.cache[key] = out
         return out
 
-    return StructuredTool.from_function(func=search_jobs, name="search_jobs", response_format="content_and_artifact")
+    return search_jobs
