@@ -163,6 +163,7 @@ def test_too_few_relevant_postings_give_a_no_data_brief(relevant):
     deps = Deps(structured=llm.structured, fetch_llm=llm.fetch, search_tool=None)
     state = {"request": CLEAR.request, "postings": postings, "extractions": ex, "stats": stats, "adzuna_total": 212}
     brief = nodes.write_brief(state, deps)["brief"]
-    assert brief["no_data"] and brief["outlook"] is None and ("none matched" if relevant == 0 else f"only {relevant} matched") in brief["summary"]
+    assert brief["no_data"] and brief["outlook"] is None
+    assert ("none matched" if relevant == 0 else f"only {relevant} matched") in brief["summary"]
     assert brief["run_notes"]["unique_postings_fetched"] == 10 and brief["run_notes"]["adzuna_total_matches"] == 212
     assert llm.calls == []  # nothing for the model to write about
