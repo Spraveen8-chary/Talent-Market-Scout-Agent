@@ -64,8 +64,10 @@ The account is on AWS's **free plan**, which gives credits for 6 months instead 
 7. **Server packages.** Install Docker and the Compose plugin, add a 1 GB swap file, and turn on
    `unattended-upgrades`.
 8. **Code.** Clone the repository, or copy a release archive while it is still private.
-9. **Secrets.** Create `.env` from `.env.example` on the server, fill in `MONGODB_URI`, then run `chmod 600 .env`.
-10. **Password.** Run `caddy hash-password` and put the hash, not the password, in the `Caddyfile`.
+9. **Secrets.** Create `.env` from `.env.example` on the server and fill in the keys, `LLM_MODEL`,
+   `FALLBACK_MODEL`, `MONGODB_URI` and `SITE_NAME`, then run `chmod 600 .env`.
+10. **Password.** Run `docker run --rm caddy:2 caddy hash-password` and put the hash, not the password, in
+   `BASIC_AUTH_HASH` inside single quotes. `compose.yaml` passes `SITE_NAME` and `BASIC_AUTH_HASH` to Caddy.
 
 ## 5. Files in the repository
 
