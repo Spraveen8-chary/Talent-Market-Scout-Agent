@@ -246,3 +246,14 @@ def test_repeated_notes_from_rerun_nodes_are_listed_once():
         now=TODAY,
     )  # fmt: skip
     assert brief.run_notes.assumptions == [same.text]
+
+
+def test_findings_are_trimmed_and_start_with_a_capital():
+    postings, ex, stats = market()
+    first = draft().insights[0]
+    messy = first.model_copy(update={"finding": " " + first.finding[0].lower() + first.finding[1:]})
+    bad = draft(insights=[messy, *draft().insights[1:]])
+    brief = assemble_brief(
+        bad, stats, postings, ex, REQ, notes=[], qa=[], plan=None, fetch_rounds=1, adzuna_total=100, now=TODAY
+    )
+    assert brief.insights[0].finding == first.finding[0].upper() + first.finding[1:]

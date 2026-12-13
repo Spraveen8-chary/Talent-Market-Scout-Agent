@@ -123,7 +123,8 @@ def assemble_brief(
     for ins in draft.insights:
         stat = stats.stats.get(ins.evidence_key)
         if stat and not _bad_numbers(ins.finding, _numbers(stat.display)) and not _pastes_label(ins.finding, stats):
-            insights.append(ins)
+            text = ins.finding.strip()
+            insights.append(ins.model_copy(update={"finding": text[:1].upper() + text[1:]}))
     dropped = len(draft.insights) - len(insights)
     if dropped:
         warnings.append(f"{dropped} generated finding(s) were removed because they did not match the data.")
