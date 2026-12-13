@@ -20,7 +20,7 @@ flowchart TD
     fetch_agent -->|done searching| collect["Step 7: collect"]
     collect -->|under 30 postings,<br/>rounds left| broaden["Step 8: broaden"]
     broaden --> fetch_agent
-    collect -->|Send: one batch<br/>per 20 new postings| analyse_batch["Step 9: analyse_batch x N<br/>in parallel"]
+    collect -->|Send: one batch<br/>per 20 new postings| analyse_batch["Step 9: analyse_batch<br/>batches run in parallel"]
     collect -->|no new postings| aggregate["Step 10: aggregate"]
     collect -->|no postings at all| write_brief["Step 11: write_brief"]
     analyse_batch --> aggregate
