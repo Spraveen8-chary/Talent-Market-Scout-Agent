@@ -34,10 +34,10 @@ def employer_key(name: str | None) -> str:
 
 
 def dedupe(postings: list[Posting]) -> list[Posting]:
-    """Keep the first posting per Adzuna id, then per (title, company, city). Cap at MAX_POSTINGS."""
+    """Keep the first posting per Adzuna id, then per (title, employer, city). Cap at MAX_POSTINGS."""
     seen_ids, seen_keys, out = set(), set(), []
     for p in postings:
-        key = (norm(p.title), norm(p.company), norm((p.location or "").split(",")[0]))
+        key = (norm(p.title), employer_key(p.company), norm((p.location or "").split(",")[0]))
         if p.id in seen_ids or key in seen_keys:
             continue
         seen_ids.add(p.id)

@@ -35,6 +35,11 @@ def test_dedupe_by_id_then_by_title_company_city():
     assert [x.id for x in dedupe(repost)] == ["1"]
 
 
+def test_dedupe_treats_company_suffix_variants_as_one_ad():
+    ads = [p("1", title="Data Analyst", company="Acme Corp"), p("2", title="Data Analyst", company="Acme, Inc.")]
+    assert [x.id for x in dedupe(ads)] == ["1"]
+
+
 # ---- salary ----
 @pytest.mark.parametrize(
     "kw,currency,expected",
