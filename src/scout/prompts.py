@@ -24,7 +24,9 @@ BROADEN_NOTE = {  # what the person reads in the run notes
     2: "still too few, so the search was widened again to the most general title and the last 90 days.",
 }
 
-ANALYSE_SYSTEM = f"""For each posting decide: is it relevant to the hiring request (same kind of job)? and list the
+ANALYSE_SYSTEM = f"""For each posting decide: is it relevant to the hiring request? Relevant means the job itself is
+the requested role or a close variant with the same core duties (a senior or junior version counts). A different job
+at a company in the same industry does not count: a store manager at a perfume brand is not a perfumer. Then list the
 skills the posting text itself names (tools, languages, methods; max 15). Never list a skill that is not in the text.
 Return one item per posting id, no more, no fewer. {DATA_RULE}"""
 
