@@ -57,9 +57,11 @@ one clear request and one ambiguous request.
   or when it reaches the per-round call limit.
 - **`collect`:** code takes the postings from all tool artifacts in this round, merges them with earlier postings,
   removes duplicates, and counts a fetch attempt.
-- **Decision, "enough postings?":** if the unique count reaches the minimum, go to analysis.
-  If not and broadening rounds are left, go to `broaden`. If not and no rounds are left, go to analysis anyway
-  and add a note to the brief.
+- **Decision, "enough postings?":** if the unique count reaches the minimum, go to analysis (only postings not
+  analysed in an earlier round). If not and broadening rounds are left, go to `broaden`. If not and no rounds are left,
+  go to analysis anyway and add a note to the brief.
+- **Decision, "enough matching postings?":** after analysis, if fewer than the minimum postings match the role and
+  broadening rounds are left, go to `broaden` as well. A search can return many postings for other jobs.
 - **`broaden`:** code adds an instruction for the model that says what to widen in this round, and logs a note.
   Round 1 adds more title variants and looks back further. Round 2 also widens the location and drops seniority words.
 

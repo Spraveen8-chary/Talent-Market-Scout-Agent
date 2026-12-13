@@ -23,8 +23,7 @@ Every change follows red, green, refactor:
 3. **Refactor.** Tidy the code with all tests still green.
 4. **Commit.** One behaviour per commit, with a short, plain message.
 
-The `superpowers:test-driven-development` or `ecc:tdd-workflow` skill guides this loop. A bug fix starts with a
-test that reproduces the bug.
+A bug fix starts with a test that reproduces the bug.
 
 **Example.** Behaviour: *"Postgres and PostgreSQL in one posting count once."*
 
@@ -185,10 +184,9 @@ A branch merges to `main` only when all of these pass:
 
 1. `ruff check .` and `ruff format --check .`
 2. `pytest -m "not live"` (all offline layers), with coverage at or above target.
-3. Code review with `ecc:python-review` and `superpowers:requesting-code-review`. Findings are handled with
-   `superpowers:receiving-code-review`: fix them, or answer with a reason.
-4. Security review with `ecc:security-review`, then `/security-review` on the diff.
-5. No secrets in the diff, and no assessment document in the file list.
+3. Code review of the diff. Each finding is fixed, or answered with a reason.
+4. Security review of the diff.
+5. No secrets in the diff.
 
 CI runs gates 1 and 2 on every push: one GitHub Actions job, no secrets needed. Before a release, the live suites in
 §5 and §6 are run once by hand and their results are committed.

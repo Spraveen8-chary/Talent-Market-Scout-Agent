@@ -1,7 +1,6 @@
 # Talent Market Scout Agent: Design Documents
 
-This folder holds the design of the Talent Market Scout Agent. The documents are written before the code.
-They are the single source of truth for how the agent works and why.
+This folder holds the design of the Talent Market Scout Agent: how it works and why.
 
 ## 1. What the agent does
 
@@ -24,15 +23,13 @@ Start with the PRD: it is the main document. Then read the rest in order; each o
 | 5 | [API Design](05-API-DESIGN.md) | Which interfaces exist: jobs API, tool, Python, CLI, output files? | Developers |
 | 6 | [LLM Design](06-LLM-DESIGN.md) | Where do we call the language model, with which prompt and schema? | Developers, reviewers |
 | 7 | [Edge Cases](07-EDGE-CASES.md) | What happens when input, data, or services go wrong? | Developers, testers |
-| 8 | [Implementation Plan](08-IMPLEMENTATION-PLAN.md) | In what order do we build it, and how do we check each step? | Developers |
 | 9 | [Test and Evaluation](09-TEST-AND-EVALUATION.md) | How do we test first, prove the edge cases and resist prompt injection? | Developers, reviewers |
 | 10 | [Deployment](10-DEPLOYMENT.md) | How is the web app hosted on AWS, safely and for free? | Developers |
-| 11 | [Decisions](11-DECISIONS.md) | Which questions are open or decided, with examples and recommendations? | Everyone |
+| 11 | [Decisions](11-DECISIONS.md) | Which technical choices were made, and why? | Everyone |
 
 ## 3. Document conventions
 
-- **Status values:** *Draft* (open for change), *In review*, *Approved* (change only with a note in the change log).
-- **Requirement words:** *must* means required for submission. *Should* means recommended. *May* means optional.
+- **Requirement words:** *must* means required. *Should* means recommended. *May* means optional.
 - **Numbers:** every limit and threshold is defined once, in [LLD §6 Constants](04-LLD.md#6-constants).
   Other documents link to it instead of repeating the value.
 - **Diagrams:** written in Mermaid, so GitHub renders them and they stay editable as text.
@@ -58,26 +55,3 @@ Start with the PRD: it is the main document. Then read the rest in order; each o
 | **P25 / P75** | The 25th and 75th percentile. The range between them is the "middle 50%". |
 | **Confidence tag** | High, Medium or Low, set on every insight from the number of postings behind it. |
 | **Broaden** | Widen a search (more titles, wider area, older postings) when too few postings are found. |
-
-## 5. Open questions
-
-All open questions, with examples and recommendations, are in [Decisions](11-DECISIONS.md). Decided so far:
-
-| ID | Decision |
-|---|---|
-| Q-01, Q-02 | LLM through OpenRouter: GPT-4o mini main, Gemini 3.5 Flash fallback, switched by our code. |
-| Q-05 | Web app: plain HTML, CSS and JS with a small FastAPI backend. |
-| Q-06, Q-07 | One EC2 instance with Docker; Caddy for HTTPS and the password. |
-| Q-08 | Checkpoints in MongoDB for the web app; `MemorySaver` for the CLI and tests. |
-| Q-03, Q-04, Q-09 to Q-18 | As recommended in [Decisions](11-DECISIONS.md). |
-| Q-19 | MongoDB Atlas: a new `scout` database with its own user. |
-| Q-20 | A new small EC2 instance, separate from eduflex. |
-
-All questions are decided.
-
-## 6. Change log
-
-| Version | Date | Change |
-|---|---|---|
-| 0.1 | 12 Dec 2026 | First full draft of all design documents. |
-| 0.2 | 12 Dec 2026 | Added PRD, Test and Evaluation, Deployment and Decisions. OpenRouter models, idempotency rules, posting-level evidence on insights. |

@@ -22,11 +22,13 @@ stateDiagram-v2
     tools --> fetch_agent: turns left in this round
     tools --> collect: turn limit reached
     collect --> broaden: too few and rounds left
-    collect --> analyse_batch: enough, or rounds used up (one Send per batch)
+    collect --> analyse_batch: enough, or rounds used up (one Send per batch of new postings)
+    collect --> aggregate: no new postings to analyse
     collect --> write_brief: zero postings
     broaden --> fetch_agent
     analyse_batch --> aggregate: all batches done
-    aggregate --> write_brief
+    aggregate --> broaden: too few match the role and rounds left
+    aggregate --> write_brief: enough match, or rounds used up
     write_brief --> [*]
 
     state clarify {
@@ -124,9 +126,16 @@ The conversation never ends on an unanswered tool call, which most LLM providers
 | Condition (checked in order) | Next |
 |---|---|
 | `len(postings) == 0` and `fetch_attempts > MAX_BROADEN_ROUNDS` | `write_brief` (no-data brief) |
-| `len(postings) >= MIN_POSTINGS` | one `Send("analyse_batch", ...)` per batch |
-| `fetch_attempts <= MAX_BROADEN_ROUNDS` | `broaden` |
-| otherwise (some postings, rounds used up) | one `Send("analyse_batch", ...)` per batch, with a "low data" note |
+| `len(postings) < MIN_POSTINGS` and `fetch_attempts <= MAX_BROADEN_ROUNDS` | `broaden` |
+| every posting already analysed in an earlier round | `aggregate` |
+| otherwise | one `Send("analyse_batch", ...)` per batch of postings not yet analysed |
+
+### 5.4.1 `route_after_aggregate`, the "enough matching postings?" decision
+
+| Condition | Next |
+|---|---|
+| `stats.relevant_postings < MIN_POSTINGS` and `fetch_attempts <= MAX_BROADEN_ROUNDS` | `broaden` |
+| otherwise | `write_brief` (a "limited data" note when fewer than `MIN_POSTINGS` match) |
 
 With `MAX_BROADEN_ROUNDS = 2`, the agent fetches at most 3 rounds: the first round plus two broadened rounds.
 
@@ -139,7 +148,6 @@ With `MAX_BROADEN_ROUNDS = 2`, the agent fetches at most 3 rounds: the first rou
 | `plan` | `fetch_agent` |
 | `broaden` | `fetch_agent` |
 | `analyse_batch` | `aggregate` (LangGraph waits for all parallel batches before running it) |
-| `aggregate` | `write_brief` |
 | `write_brief` | `END` |
 
 ## 6. Pause and resume

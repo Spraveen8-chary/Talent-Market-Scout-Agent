@@ -44,7 +44,7 @@ evidence that someone else can check.
 |---|---|---|
 | CSM at Joveo | A quick, defensible view of the market before a client call. | Types a role and location, answers any questions, shares the Markdown brief with the client. |
 | Client (hiring employer) | A clear salary band and skill list for the job advert. | Reads the brief. Does not use the agent directly. |
-| Reviewer (Joveo team) | To check the design and run it live on a role of their choice. | Clones the repo, adds keys, runs the CLI. |
+| Team lead | To check a brief and run the agent on a role of their choice. | Clones the repo, adds keys, runs the CLI. |
 
 ## 5. System context
 
@@ -122,18 +122,19 @@ flowchart TD
     fetch_agent -->|done or call limit| collect
     collect -->|enough postings,<br/>or retries used up| analyse_batch
     collect -->|too few| broaden
+    aggregate -->|too few match the role| broaden
     broaden --> fetch_agent
     analyse_batch -->|"parallel, one per batch (Send)"| aggregate
     collect -->|zero postings| write_brief
-    aggregate --> write_brief
+    aggregate -->|enough, or retries used up| write_brief
     write_brief --> END([End: market brief])
 ```
 
-The graph has the two decisions the assessment asks for:
+The graph has two main decisions:
 
 1. **Is the request clear?** If not, pause and ask the user, then read the request again with the answers.
-2. **Are there enough postings?** If not, broaden the search and fetch again, at most twice.
-   Then continue with what we have and say so in the brief.
+2. **Are there enough postings?** If too few are fetched, or too few of them match the role after analysis, broaden
+   the search and fetch again, at most twice. Then continue with what we have and say so in the brief.
 
 Full detail is in the [State Machine](03-STATE-MACHINE.md).
 
@@ -141,9 +142,9 @@ Full detail is in the [State Machine](03-STATE-MACHINE.md).
 
 | ID | Decision | Alternatives considered | Why we chose it |
 |---|---|---|---|
-| DD-01 | **The LLM writes words. Code computes every number.** | Let the LLM read postings and report numbers. | LLMs miscount and invent figures. If the LLM never produces a number, no number in the brief can be invented. This directly serves the "every number traces back to real postings" criterion. |
+| DD-01 | **The LLM writes words. Code computes every number.** | Let the LLM read postings and report numbers. | LLMs miscount and invent figures. If the LLM never produces a number, no number in the brief can be invented. Every number traces back to real postings. |
 | DD-02 | **Routing decisions are pure Python functions over state.** | Ask the LLM "is this enough data?" | Deterministic, testable without a network, and easy to explain live. The LLM gives inputs (for example "the request is unclear"); the code decides the path. |
-| DD-03 | **Fetching is a model-and-tool loop inside the graph** (`fetch_agent` ⇄ `tools`). | One node that calls the API directly from a fixed plan. | The assessment asks for the model to decide how to use the tool. Keeping the loop in the graph makes every tool call visible and saved by the checkpointer. |
+| DD-03 | **Fetching is a model-and-tool loop inside the graph** (`fetch_agent` ⇄ `tools`). | One node that calls the API directly from a fixed plan. | The model decides how to use the tool. Keeping the loop in the graph makes every tool call visible and saved by the checkpointer. |
 | DD-04 | **The tool returns a short summary to the model and the full postings as an artifact.** | Return full postings to the model. | Hundreds of postings would fill the model's context and cost tokens for no benefit. The model only needs counts and sample titles to decide its next search. |
 | DD-05 | **Always analyse in batches of 20, in parallel with `Send`.** | Batch only above 200 postings. | One code path is simpler and easier to test. Smaller batches give more reliable structured output. Parallel runs are faster. |
 | DD-06 | **Confidence tags are set by code from the evidence count.** | Let the LLM choose the tag. | The tag must mean the same thing in every brief. A fixed rule is explainable. |
@@ -159,25 +160,14 @@ Full detail is in the [State Machine](03-STATE-MACHINE.md).
 2. **Clarify.** If the request is unclear, the graph pauses with 1 to 3 questions. The answers are saved in state.
 3. **Plan.** The `plan` step writes a `SearchPlan`: title variants, location, country, date range and target count.
 4. **Fetch.** The model calls `search_jobs` one or more times. The `collect` step removes duplicates.
-5. **Broaden (if needed).** At most two more rounds with a wider search.
+5. **Broaden (if needed).** At most two more rounds with a wider search, when too few postings are fetched or too few
+   match the role.
 6. **Analyse.** Postings go to the LLM in batches of 20. For each posting it returns: is it relevant, and which skills it asks for.
 7. **Aggregate.** Code computes demand, salary and skill statistics over relevant postings only.
 8. **Write.** The LLM writes the summary, insights and outlook from the statistics. Code validates and assembles the final brief.
 9. **Output.** `brief.json`, `brief.md`, `run.json` (questions, answers, notes) and `postings.json` are written to disk.
 
-## 9. Risks and limitations
-
-| ID | Risk or limitation | Impact | Mitigation |
-|---|---|---|---|
-| R-1 | Adzuna shows demand only, not candidate supply. | The hiring outlook is an estimate based on demand signals. | Say so in every brief, the README and the write-up. The outlook reason must name the signal it used. |
-| R-2 | Adzuna descriptions are short snippets (about 500 characters). | Skill counts are lower than reality. | State it in the brief. Use counts for ranking, not as absolute shares. |
-| R-3 | Few postings disclose salary in some markets. | The salary band may be missing or weak. | Require a minimum sample (see [LLD §6](04-LLD.md#6-constants)). Mark the confidence. Say when we cannot give a band. |
-| R-4 | LLM output may be malformed or off-topic. | A step could fail. | Structured output, validation, one retry with the error, optional fallback model. |
-| R-5 | API limits on the free Adzuna key. | A run could be blocked. | Throttle, retries with backoff, a cap on calls per run, and a cache of repeated queries. |
-| R-6 | Text inside job postings could try to steer the LLM (prompt injection). | Wrong skills or wrong relevance flags. | Postings are passed as marked data, outputs are schema-bound, and numbers never come from the LLM. See [LLM Design §8](06-LLM-DESIGN.md#8-safety-and-prompt-injection). |
-| R-7 | MongoDB is unreachable, or the CLI process stops while paused (`MemorySaver`). | Web runs cannot start or resume; a paused CLI run is lost. | The health check and the page show a clear error; the CLI keeps pause and resume in one process, or uses MongoDB when `MONGODB_URI` is set. |
-
-## 10. Non-functional requirements
+## 9. Non-functional requirements
 
 | Area | Requirement |
 |---|---|
@@ -185,11 +175,11 @@ Full detail is in the [State Machine](03-STATE-MACHINE.md).
 | **Traceability** | Every insight names its statistic and evidence count. The postings used are saved next to the brief. |
 | **Performance** | A typical run finishes in under 2 minutes, excluding time the user spends answering questions. |
 | **Cost** | Each run has a hard upper bound on API and LLM calls (see [LLD §6](04-LLD.md#6-constants)). |
-| **Security** | No keys in the repo or logs. See §10.1. |
+| **Security** | No keys in the repo or logs. See §9.1. |
 | **Portability** | Runs on Windows, macOS and Linux with Python 3.11 or newer. |
 | **Explainability** | Each node does one job. Routing is plain code. Prompts live in one file. |
 
-### 10.1 Security and privacy
+### 9.1 Security and privacy
 
 - **Secrets.** API keys live only in `.env`, which is listed in `.gitignore`. The repo ships `.env.example` with empty values.
 - **Key leaks in logs.** The Adzuna key travels in the URL query string. All logged URLs and error messages are passed through a redaction function that masks `app_id` and `app_key`. The HTTP library's own request logging is turned down to warnings.
@@ -198,12 +188,3 @@ Full detail is in the [State Machine](03-STATE-MACHINE.md).
 - **File output.** Output folder names are built from the request text, so they are converted to a safe slug (letters, digits and hyphens only).
 - **Cost abuse.** If the app is ever deployed publicly, anyone with the link could spend our API quota. A deployed version should sit behind a simple password. This is out of scope for the core.
 - **Attribution.** Adzuna asks that its data be credited. The Markdown brief ends with a "Jobs data by Adzuna" line.
-
-## 11. Future work
-
-In order of value for effort:
-
-The web app, the deployed link and the persistent checkpointer are now in scope ([PRD §6.2](00-PRD.md#62-in-scope-added-requirements)). Still future work:
-
-1. A database-backed `Store`. The plan-approval pause and the in-memory `Store` for saved preferences are built.
-2. A second data source for candidate supply, to make the hiring outlook evidence-based on both sides.

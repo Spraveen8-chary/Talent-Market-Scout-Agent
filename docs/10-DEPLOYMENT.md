@@ -10,16 +10,13 @@ This document explains how the web app runs on AWS. The goals are:
 - a password;
 - no secrets in the image or the repository;
 - close to zero cost;
-- no effect on eduflex, which already runs in the same AWS account.
-
-The deployment is a good-to-have (see the [PRD](00-PRD.md)). It starts only after the core is
-complete.
+- no effect on other workloads in the same AWS account.
 
 ## 2. Target shape
 
 ```mermaid
 flowchart LR
-    U[Reviewer's browser] -->|HTTPS 443| C[Caddy<br/>TLS + password]
+    U[User's browser] -->|HTTPS 443| C[Caddy<br/>TLS + password]
     subgraph EC2["EC2 instance (Docker Compose)"]
         C -->|app:8000| S[FastAPI + static page<br/>scout runner]
     end
@@ -30,8 +27,8 @@ flowchart LR
 
 | Part | Choice | Why |
 |---|---|---|
-| Compute | A new `t3.micro` instance, Ubuntu 24.04, separate from eduflex (Q-20) | A bad deploy of one app cannot take down the other |
-| Region | `ap-south-1` (Mumbai), or the region eduflex uses | Close to the users; one region is simpler to manage |
+| Compute | A new `t3.micro` instance, Ubuntu 24.04, of its own (Q-20) | A bad deploy cannot affect other apps |
+| Region | `ap-south-1` (Mumbai) | Close to the users; one region is simpler to manage |
 | Containers | Docker Compose with two services: `app` (Uvicorn serving FastAPI and the `web/` files) and `caddy` | One command to start, stop or update |
 | HTTPS and password | Caddy, using a free `<ip>.sslip.io` name and `basic_auth` | Automatic certificates; the password check needs no app code |
 | State | MongoDB Atlas, new database `scout`: checkpoints and the `runs` collection (Q-19) | Paused runs survive a restart; the instance itself keeps no data |
@@ -39,22 +36,21 @@ flowchart LR
 
 ## 3. AWS account and instance
 
-The account was created about one month ago, so it is on AWS's **free plan**. The plan gives credits for 6 months
-instead of a fixed number of free hours. Those credits are shared with eduflex.
+The account is on AWS's **free plan**, which gives credits for 6 months instead of a fixed number of free hours.
 
 | Item | Plan |
 |---|---|
 | Instance type | `t3.micro` (2 vCPU, 1 GB RAM) with a 1 GB swap file. Enough because MongoDB does not run on it. Use `t3.small` only if the console marks it free-plan eligible and credits allow. |
 | Cost from credits | About US$11 a month: the instance about US$7.5, its public IPv4 address about US$3.6. |
 | Check before launch | Billing console: credits left and expiry date. EC2 launch screen: "Free tier eligible" label on the type. |
-| Teardown | After the review, so the credits stay for eduflex (§9). |
+| Teardown | When the app is no longer needed (§9). |
 
 ## 4. One-time setup
 
 1. **Budget alarm first.** Billing → Budgets → a monthly cost budget of US$1 with an email alert. It covers the
-   whole account, eduflex included.
+   whole account.
 2. **Key pair.** Create an SSH key pair for this instance only, and keep the private key outside the project folder.
-3. **Security group** (new, not eduflex's).
+3. **Security group** (new, for this app only).
    - Port 22 from your own IP only.
    - Ports 80 and 443 from anywhere.
    - Nothing else. Uvicorn's port 8000 is never opened to the internet.
@@ -104,7 +100,7 @@ docker compose logs -f app
 - [ ] Port 8000 is not open in the security group; only Caddy is reachable.
 - [ ] SSH is limited to one IP; password login for SSH is off (key only).
 - [ ] The app password is long and random; only its hash is stored.
-- [ ] The MongoDB user can read and write `scout` only, over TLS; eduflex's data is unreachable with it.
+- [ ] The MongoDB user can read and write `scout` only, over TLS.
 - [ ] The OpenRouter key has a credit limit (Decisions Q-11).
 - [ ] Logs do not contain keys: `docker compose logs app | grep -i "app_key\|sk-or\|mongodb"` returns nothing.
 
@@ -120,7 +116,7 @@ docker compose logs -f app
 
 ## 9. Teardown
 
-When the review is over:
+When the app is no longer needed:
 1. Stop the containers.
 2. Terminate the instance.
 3. Release the Elastic IP.
@@ -128,5 +124,5 @@ When the review is over:
 5. Drop the `scout` database and the `scout_app` user.
 6. Revoke the OpenRouter key and the app password.
 
-Do not touch eduflex's instance, security group or database. A stopped instance with an Elastic IP still costs
+Do not touch any other instance, security group or database. A stopped instance with an Elastic IP still costs
 money, so release the IP even if you only stop the instance.

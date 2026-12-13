@@ -184,6 +184,7 @@ flowchart TD
     B --> F
     L -->|enough, or retries used up| S[analyse_batch x N via Send]
     S --> G[aggregate: code only]
+    G -->|fewer than 30 match the role, max 2 times| B
     G --> W[write_brief: Pydantic output + number check]
 ```
 
@@ -194,8 +195,8 @@ flowchart TD
 | `plan` | Writes a `SearchPlan`: title variants, place, days back, target number of postings. |
 | `approve_plan` | Optional pause showing the plan; feedback sends the graph back to `plan`. |
 | `fetch_agent` / `tools` | The model is bound to the `search_jobs` `@tool` (Adzuna) and decides which searches to run. |
-| `collect` | Merges and removes duplicate postings (same Adzuna id, or same title, company and city). |
-| `broaden` | Widens titles, place and date range; at most twice. |
+| `collect` | Merges and removes duplicate postings (same Adzuna id, or same title, employer and city, ignoring suffixes such as Inc or Ltd). |
+| `broaden` | Widens titles, place and date range when too few postings are fetched or too few match the role; at most twice. |
 | `analyse_batch` | One per batch of 20 postings, run in parallel with `Send`. Marks relevance and lists skills named in the text. |
 | `aggregate` | Plain Python: counts, recency, top employers, salary median and middle 50%, skills counted once per posting. |
 | `write_brief` | The model drafts the wording as a `BriefDraft`; code checks every number, retries once, then builds the `MarketBrief`. |
@@ -268,9 +269,6 @@ retries, the statistics, brief checking, prompt-injection text in postings, and 
 - Many postings do not publish a salary. The brief says how many did, and shows no band below 5.
 - The outlook is judged from demand only (posting volume, employers, recency). There is no data on how many
   candidates exist.
-- "Enough postings" is decided before relevance is known, so a search that returns many postings for other jobs is
-  not widened.
-- The same ad posted twice with differently spelled company names can be counted twice.
 - Saved preferences (the `Store`) are kept in memory and are lost when the server restarts.
 - A run takes 1 to 3 minutes: Adzuna calls are paced for the free plan, and large searches need several model calls.
 

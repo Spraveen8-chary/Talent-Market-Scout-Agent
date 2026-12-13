@@ -40,7 +40,7 @@ backed by evidence that someone else can check.
 |---|---|---|
 | **CSM** (primary) | A quick, defensible market view before a client call | Types a request in the web app or CLI, answers questions, downloads or copies the brief |
 | **Client** (reader) | A salary band and skill list for a job advert | Reads the brief the CSM shares |
-| **Reviewer** (Joveo assessor) | Check the design and run it live on any role | Opens the deployed link or runs the CLI from a fresh clone |
+| **Team lead** | Check a brief and run the agent on any role | Opens the deployed link or runs the CLI from a fresh clone |
 | **Developer** | Understand, test and extend the code | Reads the docs, runs the tests, follows the review flow |
 
 ## 5. User stories
@@ -52,8 +52,8 @@ backed by evidence that someone else can check.
 | US-03 | CSM | see the hiring outlook, salary band and lead skills first | I can answer the client in seconds |
 | US-04 | CSM | see how confident each finding is and how many postings support it | I know what I can safely share |
 | US-05 | CSM | get a clear message when there is not enough data | I never pass on a misleading figure |
-| US-06 | Reviewer | open a link and run the agent on any role | I can test it live without installing anything |
-| US-07 | Reviewer | see every question asked, every assumption and the postings used | I can check how the brief was produced |
+| US-06 | Team lead | open a link and run the agent on any role | I can test it live without installing anything |
+| US-07 | Team lead | see every question asked, every assumption and the postings used | I can check how the brief was produced |
 | US-08 | Developer | run all tests offline in under a minute | I can change the code safely |
 
 ## 6. Scope
@@ -62,7 +62,8 @@ backed by evidence that someone else can check.
 
 - LangGraph `StateGraph` with a typed state.
 - Human-in-the-loop pause with `interrupt()` and resume with `Command(resume=...)`, using a checkpointer.
-- Conditional edges for "request clear?" and "enough postings?" (broaden at most twice).
+- Conditional edges for "request clear?" and "enough postings?" (broaden at most twice, judged on fetched postings and
+  again on postings that match the role).
 - The jobs API exposed as a LangChain `@tool` bound to the model.
 - Structured output through Pydantic models.
 - Batched analysis for large result sets.
@@ -104,7 +105,7 @@ Priority: **M** = must, **S** = should, **C** = could.
 | FR-04 | Ask at most 2 rounds of questions; then continue and record assumptions. | M | Graph test: vague answers twice lead to a search, not a third question. | [State Machine §5.1](03-STATE-MACHINE.md#51-route_after_intake) |
 | FR-05 | Build a search plan with title variants, location, country and date range. | M | Plan validates against `SearchPlan`. | [LLM §5.2](06-LLM-DESIGN.md#52-l2-plan-the-search-plan) |
 | FR-06 | Fetch real postings through the `search_jobs` tool chosen by the model; remove duplicates. | M | Tool calls appear in the graph trace; no duplicate posting IDs. | [API §4](05-API-DESIGN.md#4-search_jobs-tool-llm-facing) |
-| FR-07 | If fewer than the minimum postings are found, broaden and fetch again, at most twice; then continue and say so. | M | Graph test: exactly 2 broadens, then analysis with a "limited data" note. | [State Machine §5.4](03-STATE-MACHINE.md#54-route_after_collect-the-enough-postings-decision) |
+| FR-07 | If fewer than the minimum postings are found, or fewer than the minimum match the role, broaden and fetch again, at most twice; then continue and say so. | M | Graph tests: exactly 2 broadens for too few postings, and for many postings that do not match; each posting is analysed once. | [State Machine §5.4](03-STATE-MACHINE.md#54-route_after_collect-the-enough-postings-decision) |
 | FR-08 | Analyse postings in batches so large result sets fit the model's context; run batches in parallel. | M | Graph test: 250 postings give 5 batches and 250 extractions. | [LLD §5.8](04-LLD.md#58-batching) |
 | FR-09 | Report demand: relevant postings, recency, top employers. | M | Statistics match a hand-computed fixture. | [LLD §5.5](04-LLD.md#55-demand-statistics) |
 | FR-10 | Report pay: median, middle 50%, share of postings that publish pay, in one currency and period. | M | Statistics match a fixture with mixed periods and estimated salaries. | [LLD §5.2](04-LLD.md#52-salary-normalisation) |
@@ -119,7 +120,7 @@ Priority: **M** = must, **S** = should, **C** = could.
 | FR-19 | Web app that handles the pause, protected by a password. | S | The Texas request completes in a browser. | [API §8](05-API-DESIGN.md#8-web-app) |
 | FR-20 | Deployed on AWS free tier with an HTTPS link. | S | The link opens and completes a run. | [Deployment](10-DEPLOYMENT.md) |
 | FR-21 | Second pause to approve or edit the search plan. | C | An edited plan is validated and used. | [State Machine §6.6](03-STATE-MACHINE.md#66-optional-second-pause-plan-approval) |
-| FR-22 | Remember preferences (country, currency) across runs with a LangGraph `Store`. | C | A second run reuses the saved preference and says so. | [HLD §11](01-HLD.md#11-future-work) |
+| FR-22 | Remember preferences (country, currency) across runs with a LangGraph `Store`. | C | A second run reuses the saved preference and says so. | [State Machine](03-STATE-MACHINE.md) |
 
 ## 8. Non-functional requirements
 
@@ -144,42 +145,11 @@ Priority: **M** = must, **S** = should, **C** = could.
 | OpenRouter | LLM access | One API key; main model `openai/gpt-4o-mini`; Gemini fallback. A credit limit is set on the key. |
 | AWS (free plan) | Hosting the web app | One small EC2 instance. See [Deployment](10-DEPLOYMENT.md). |
 | MongoDB | Checkpoints and run records for the web app | New `scout` database on MongoDB Atlas, with its own user ([Decisions Q-19](11-DECISIONS.md#q-19-where-mongodb-runs)). Not needed for the CLI or the tests. |
-| GitHub | Code hosting and pull-request reviews | Repository is public at submission. |
+| GitHub | Code hosting | Public repository. |
 
 ## 10. Assumptions
 
 - The Adzuna free plan allows enough calls for development, tests and live demos.
 - Adzuna salaries are usually annual; the posting text is the best evidence when they are not.
 - Adzuna descriptions are short extracts, so skill counts are a lower bound.
-- The reviewer accepts a demand-side hiring outlook when the brief states this limit clearly.
-
-## 11. Risks
-
-| ID | Risk | Likelihood | Impact | Mitigation |
-|---|---|---|---|---|
-| RK-1 | Adzuna limits or outages during a live demo | Medium | High | Throttle, retries, per-run cap, clear "service unavailable" brief; saved sample runs as backup. |
-| RK-2 | LLM returns malformed output | Medium | Medium | Schema validation, one repair attempt with the errors, fallback model, safe defaults. |
-| RK-3 | Prompt injection in postings | Low | Medium | Layered defences and an injection evaluation suite ([Test and Evaluation §5](09-TEST-AND-EVALUATION.md#5-prompt-injection-evaluation)). |
-| RK-4 | Wrong salary period (hourly read as annual) | Medium | High | Period taken from the posting text first; range checks; excluded values are counted and reported. |
-| RK-5 | Leaked API keys | Low | High | `.env` ignored by git, keys never logged, secret scan before publishing. |
-| RK-6 | Free-tier costs on AWS | Low | Low | Budget alarm at US$1; one instance; teardown steps documented. |
-| RK-7 | Scope overrun in 3 days | Medium | High | Core first; the web app and deployment only after the core is complete; "could" items last. |
-
-## 12. Milestones
-
-| Milestone | Content | Exit check |
-|---|---|---|
-| M1: Skeleton (Day 1) | Graph, state, pause and resume, real Adzuna fetch, CLI | Graph tests green; "Engineer, Texas" pauses and resumes live |
-| M2: Analysis and brief (Day 2) | Statistics, batches, brief, validation, fallback model | All offline tests and evaluations green; both sample runs produced |
-| M3: Submission (Day 3) | Edge-case pass, injection suite, README, write-up, demo | Definition of done in [Implementation Plan §7](08-IMPLEMENTATION-PLAN.md#7-definition-of-done) |
-| M4: Web app and deployment (Day 3 to 4) | HTML/CSS/JS page with a FastAPI backend, MongoDB checkpoints, Docker, AWS | Deployed link completes the Texas run |
-
-## 13. Release criteria
-
-The submission is ready when:
-
-1. Every **must** requirement in §7 passes its acceptance test.
-2. All offline tests and evaluations pass; the live evaluation has been run once and its result recorded.
-3. Code review and security review findings are fixed or written down as known limitations.
-4. The repository is public and contains no secrets and no third-party internal material.
-5. README, sample runs, write-up and demo link are in place.
+- A demand-side hiring outlook is useful when the brief says what it is based on.

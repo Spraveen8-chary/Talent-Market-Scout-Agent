@@ -103,7 +103,8 @@ One constant per LLM call: `INTAKE_SYSTEM`, `PLAN_SYSTEM`, `FETCH_SYSTEM`, `BROA
 One function per node, named as in the [State Machine](03-STATE-MACHINE.md#4-nodes), each with the signature
 `def node(state: ScoutState) -> dict` (or `BatchInput` for `analyse_batch`). Each returns only the fields it changes.
 
-Routing functions: `route_after_intake`, `route_after_fetch_agent`, `route_after_tools`, `route_after_collect`.
+Routing functions: `route_after_intake`, `route_after_approval`, `route_after_fetch_agent`, `route_after_tools`,
+`route_after_collect`, `route_after_aggregate`.
 
 Nodes get the LLM and the tool through a small `Deps` object (`llm`, `search_tool`, `today`) bound when the graph is
 built. This lets tests pass a fake LLM and a fake tool without patching.
@@ -128,10 +129,10 @@ def build_graph(deps: Deps, checkpointer=None) -> CompiledStateGraph:
     g.add_edge("plan", "fetch_agent")
     g.add_conditional_edges("fetch_agent", route_after_fetch_agent, ["tools", "collect"])
     g.add_conditional_edges("tools", route_after_tools, ["fetch_agent", "collect"])
-    g.add_conditional_edges("collect", route_after_collect, ["broaden", "analyse_batch", "write_brief"])
+    g.add_conditional_edges("collect", route_after_collect, ["broaden", "analyse_batch", "aggregate", "write_brief"])
     g.add_edge("broaden", "fetch_agent")
     g.add_edge("analyse_batch", "aggregate")
-    g.add_edge("aggregate", "write_brief")
+    g.add_conditional_edges("aggregate", route_after_aggregate, ["broaden", "write_brief"])
     g.add_edge("write_brief", END)
     return g.compile(checkpointer=checkpointer or MemorySaver())  # web app passes MongoDBSaver
 ```
@@ -367,7 +368,7 @@ For each relevant posting:
 | USD, GBP, EUR, CAD, AUD, SGD, NZD, CHF | 500 → × 2,080 | 20,000 → × 12 | annual | 10,000 to 1,000,000 |
 | Any other currency | no conversion | no conversion | annual | no check, a warning note is added |
 
-2,080 is 40 hours × 52 weeks. These thresholds are a heuristic. They are listed in the README as a known limitation.
+2,080 is 40 hours × 52 weeks. These thresholds are a heuristic.
 
 ### 5.3 Salary statistics
 
@@ -445,7 +446,7 @@ pay statistics but not towards skill statistics, and a note gives their number. 
 
 ## 6. Constants
 
-Every limit in the system, in one place. Values marked *tune* should be checked on Day 1 against real runs.
+Every limit in the system, in one place.
 
 | Name | Value | Why this value |
 |---|---|---|
@@ -457,9 +458,9 @@ Every limit in the system, in one place. Values marked *tune* should be checked 
 | `MAX_TOOL_CALLS_PER_ROUND` | 6 | One per title variant (at most 5) plus one. Extra calls in one message are dropped. |
 | `MAX_PARALLEL_BATCHES` | 4 | Parallel `analyse_batch` calls; keeps within OpenRouter rate limits. |
 | `MAX_PAGES_PER_CALL` | 2 | 2 pages × 50 results = up to 100 postings per search. |
-| `RESULTS_PER_PAGE` | 50 | Adzuna's maximum page size. *verify* on Day 1 with one live call. |
-| `MAX_API_REQUESTS_PER_RUN` | 30 | Hard cap on Adzuna requests per run. *tune* with [Decisions Q-04](11-DECISIONS.md#q-04-adzuna-limits-and-terms). |
-| `MIN_SECONDS_BETWEEN_REQUESTS` | 2.5 | Stays under about 25 requests per minute. *tune* with [Decisions Q-04](11-DECISIONS.md#q-04-adzuna-limits-and-terms). |
+| `RESULTS_PER_PAGE` | 50 | Adzuna's maximum page size. |
+| `MAX_API_REQUESTS_PER_RUN` | 30 | Hard cap on Adzuna requests per run. See [Decisions Q-04](11-DECISIONS.md#q-04-adzuna-limits-and-terms). |
+| `MIN_SECONDS_BETWEEN_REQUESTS` | 2.5 | Stays under about 25 requests per minute. See [Decisions Q-04](11-DECISIONS.md#q-04-adzuna-limits-and-terms). |
 | `HTTP_TIMEOUT_SECONDS` | 15 | Long enough for a slow page, short enough to fail fast. |
 | `HTTP_MAX_RETRIES` | 2 | Three tries in total per request. |
 | `MAX_POSTINGS` | 400 | Bounds analysis cost (8 batches). Large enough to test the >200 case. |
@@ -523,7 +524,7 @@ repeat calls that already succeeded.
 | `ADZUNA_APP_KEY` | yes | `0123...` | Adzuna application key. |
 | `OPENROUTER_API_KEY` | yes | `sk-or-...` | One key for both models. Set a credit limit on it in the OpenRouter dashboard. |
 | `LLM_MODEL` | no | `openai/gpt-4o-mini` | Main model (default shown). |
-| `FALLBACK_MODEL` | no | `google/gemini-3.5-flash` | Used when the main model fails after one repair attempt. Exact name confirmed on the OpenRouter model list on Day 1 ([Decisions Q-01](11-DECISIONS.md#q-01-fallback-model)). |
+| `FALLBACK_MODEL` | no | `google/gemini-3.5-flash` | Used when the main model fails after one repair attempt. ([Decisions Q-01](11-DECISIONS.md#q-01-fallback-model)). |
 | `MONGODB_URI` | web app only | `mongodb+srv://scout_app:…@…/scout` | Checkpoints and run records. When empty, the CLI uses `MemorySaver`. |
 | `LOG_LEVEL` | no | `INFO` | Logging level. |
 
@@ -563,4 +564,4 @@ Run with `pytest -q`. All non-network tests must pass before every commit.
 
 Every package above replaces code we would otherwise write and test, and each one can be explained in one sentence.
 
-Exact versions are pinned in `pyproject.toml` on Day 1.
+Exact versions are pinned in `pyproject.toml`.
