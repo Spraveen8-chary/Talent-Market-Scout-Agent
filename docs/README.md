@@ -11,11 +11,10 @@ are open, what they pay, which skills employers want, and how hard the role will
 
 ## 2. Document map
 
-Start with the PRD: it is the main document. Then read the rest in order; each one builds on the one before it.
+Read them in order; each one builds on the one before it.
 
 | # | Document | Answers the question | Main readers |
 |---|---|---|---|
-| 0 | [Product Requirements (PRD)](00-PRD.md) | What must the product do, and how do we know it works? | Everyone |
 | 1 | [High-Level Design](01-HLD.md) | What are we building, from which parts, and why? | Everyone |
 | 2 | [Agent Workflow](02-AGENT-WORKFLOW.md) | What happens, step by step, during a run? | Everyone |
 | 3 | [State Machine](03-STATE-MACHINE.md) | What data does the agent carry, and how does it move between steps? | Developers |
@@ -23,9 +22,7 @@ Start with the PRD: it is the main document. Then read the rest in order; each o
 | 5 | [API Design](05-API-DESIGN.md) | Which interfaces exist: jobs API, tool, Python, CLI, output files? | Developers |
 | 6 | [LLM Design](06-LLM-DESIGN.md) | Where do we call the language model, with which prompt and schema? | Developers, reviewers |
 | 7 | [Edge Cases](07-EDGE-CASES.md) | What happens when input, data, or services go wrong? | Developers, testers |
-| 9 | [Test and Evaluation](09-TEST-AND-EVALUATION.md) | How do we test first, prove the edge cases and resist prompt injection? | Developers, reviewers |
-| 10 | [Deployment](10-DEPLOYMENT.md) | How is the web app hosted on AWS, safely and for free? | Developers |
-| 11 | [Decisions](11-DECISIONS.md) | Which technical choices were made, and why? | Everyone |
+| 8 | [Deployment](08-DEPLOYMENT.md) | How is the web app hosted on AWS, safely and for free? | Developers |
 
 ## 3. Document conventions
 
@@ -33,7 +30,7 @@ Start with the PRD: it is the main document. Then read the rest in order; each o
 - **Numbers:** every limit and threshold is defined once, in [LLD §6 Constants](04-LLD.md#6-constants).
   Other documents link to it instead of repeating the value.
 - **Diagrams:** written in Mermaid, so GitHub renders them and they stay editable as text.
-- **IDs:** requirements use `FR-xx` and `NFR-xx`, edge cases `EC-xx`, design decisions `DD-xx`, open questions `Q-xx`.
+- **IDs:** edge cases use `EC-xx`, design decisions `DD-xx`.
 
 ## 4. Glossary
 

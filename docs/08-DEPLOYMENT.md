@@ -27,11 +27,11 @@ flowchart LR
 
 | Part | Choice | Why |
 |---|---|---|
-| Compute | A new `t3.micro` instance, Ubuntu 24.04, of its own (Q-20) | A bad deploy cannot affect other apps |
+| Compute | A new `t3.micro` instance, Ubuntu 24.04, of its own | A bad deploy cannot affect other apps |
 | Region | `ap-south-1` (Mumbai) | Close to the users; one region is simpler to manage |
 | Containers | Docker Compose with two services: `app` (Uvicorn serving FastAPI and the `web/` files) and `caddy` | One command to start, stop or update |
 | HTTPS and password | Caddy, using a free `<ip>.sslip.io` name and `basic_auth` | Automatic certificates; the password check needs no app code |
-| State | MongoDB Atlas, new database `scout`: checkpoints and the `runs` collection (Q-19) | Paused runs survive a restart; the instance itself keeps no data |
+| State | MongoDB Atlas, new database `scout`: checkpoints and the `runs` collection | Paused runs survive a restart; the instance itself keeps no data |
 | Secrets | `.env` on the server only, permissions `600`, passed to the container at run time | Never in Git, never in the image |
 
 ## 3. AWS account and instance
@@ -56,7 +56,7 @@ The account is on AWS's **free plan**, which gives credits for 6 months instead 
    - Nothing else. Uvicorn's port 8000 is never opened to the internet.
 4. **Instance.** Launch the type from §3 with a 20 GB gp3 disk.
 5. **Elastic IP.** Allocate one and attach it to the instance. The app's address becomes `https://<ip-with-dashes>.sslip.io`.
-6. **MongoDB Atlas** (Q-19).
+6. **MongoDB Atlas**.
    - Create database `scout`.
    - Create user `scout_app` with only the `readWrite` role on `scout`.
    - Add the instance's Elastic IP to Atlas → Network Access (not `0.0.0.0/0`).
@@ -101,7 +101,7 @@ docker compose logs -f app
 - [ ] SSH is limited to one IP; password login for SSH is off (key only).
 - [ ] The app password is long and random; only its hash is stored.
 - [ ] The MongoDB user can read and write `scout` only, over TLS.
-- [ ] The OpenRouter key has a credit limit (Decisions Q-11).
+- [ ] The OpenRouter key has a credit limit.
 - [ ] Logs do not contain keys: `docker compose logs app | grep -i "app_key\|sk-or\|mongodb"` returns nothing.
 
 ## 8. Cost

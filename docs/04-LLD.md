@@ -459,8 +459,8 @@ Every limit in the system, in one place.
 | `MAX_PARALLEL_BATCHES` | 4 | Parallel `analyse_batch` calls; keeps within OpenRouter rate limits. |
 | `MAX_PAGES_PER_CALL` | 2 | 2 pages × 50 results = up to 100 postings per search. |
 | `RESULTS_PER_PAGE` | 50 | Adzuna's maximum page size. |
-| `MAX_API_REQUESTS_PER_RUN` | 30 | Hard cap on Adzuna requests per run. See [Decisions Q-04](11-DECISIONS.md#q-04-adzuna-limits-and-terms). |
-| `MIN_SECONDS_BETWEEN_REQUESTS` | 2.5 | Stays under about 25 requests per minute. See [Decisions Q-04](11-DECISIONS.md#q-04-adzuna-limits-and-terms). |
+| `MAX_API_REQUESTS_PER_RUN` | 30 | Hard cap on Adzuna requests per run. |
+| `MIN_SECONDS_BETWEEN_REQUESTS` | 2.5 | Stays under about 25 requests per minute. |
 | `HTTP_TIMEOUT_SECONDS` | 15 | Long enough for a slow page, short enough to fail fast. |
 | `HTTP_MAX_RETRIES` | 2 | Three tries in total per request. |
 | `MAX_POSTINGS` | 400 | Bounds analysis cost (8 batches). Large enough to test the >200 case. |
@@ -527,7 +527,7 @@ repeat calls that already succeeded.
 | `ADZUNA_APP_KEY` | yes | `0123...` | Adzuna application key. |
 | `OPENROUTER_API_KEY` | yes | `sk-or-...` | One key for both models. Set a credit limit on it in the OpenRouter dashboard. |
 | `LLM_MODEL` | no | `openai/gpt-4o-mini` | Main model (default shown). |
-| `FALLBACK_MODEL` | no | `google/gemini-3.5-flash` | Used when the main model fails after one repair attempt. ([Decisions Q-01](11-DECISIONS.md#q-01-fallback-model)). |
+| `FALLBACK_MODEL` | no | `google/gemini-3.5-flash` | Used when the main model fails after one repair attempt.. |
 | `MONGODB_URI` | web app only | `mongodb+srv://scout_app:…@…/scout` | Checkpoints and run records. When empty, the CLI uses `MemorySaver`. |
 | `LOG_LEVEL` | no | `INFO` | Logging level. |
 
@@ -558,11 +558,11 @@ Run with `pytest -q`. All non-network tests must pass before every commit.
 | `langgraph` | StateGraph, `interrupt`, `Command`, `Send`, `MemorySaver`, `ToolNode`. |
 | `langchain-core` | `@tool`, messages, structured output interface. |
 | `langchain-openai` | `ChatOpenAI` pointed at OpenRouter's OpenAI-compatible endpoint; works for both GPT and Gemini there. |
-| `langgraph-checkpoint-mongodb` | `MongoDBSaver`, so web runs survive a restart ([Decisions Q-08](11-DECISIONS.md#q-08-checkpointer)). Brings `pymongo`, also used for the `runs` collection. |
+| `langgraph-checkpoint-mongodb` | `MongoDBSaver`, so web runs survive a restart. Brings `pymongo`, also used for the `runs` collection. |
 | `pydantic` (v2), `pydantic-settings` | Data models, validation, settings from `.env`. |
 | `httpx` | HTTP client with timeouts. |
 | `tenacity` | HTTP retry with backoff and `Retry-After`, instead of a hand-written loop. |
-| `fastapi`, `uvicorn` | Backend for the HTML/CSS/JS page ([Decisions Q-05](11-DECISIONS.md#q-05-web-ui)). The page itself has no dependencies. |
+| `fastapi`, `uvicorn` | Backend for the HTML/CSS/JS page. The page itself has no dependencies. |
 | `pytest`, `pytest-cov`, `respx`, `mongomock`, `ruff` (dev) | Tests, coverage, HTTP mocking for `httpx`, lint and format. |
 
 Every package above replaces code we would otherwise write and test, and each one can be explained in one sentence.

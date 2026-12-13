@@ -24,7 +24,7 @@ postings, and a sentence whose numbers do not match the data is removed.
 - [Edge cases](#edge-cases)
 - [Output files and samples](#output-files-and-samples)
 - [Tests](#tests)
-- [Limits](#limits)
+- [Known limitations](#known-limitations)
 - [Deploy](#deploy)
 
 ## Quick start
@@ -201,26 +201,63 @@ flowchart TD
 | `aggregate` | Plain Python: counts, recency, top employers, salary median and middle 50%, skills counted once per posting. |
 | `write_brief` | Code rates the outlook with a fixed rule; the model drafts the wording as a `BriefDraft`; code checks every number, retries once, then builds the `MarketBrief`. |
 
-More detail: [WRITEUP.md](WRITEUP.md) and [docs/](docs/README.md).
+More detail: [docs/](docs/README.md).
 
 ## Features
 
-| Feature | Where |
-|---|---|
-| Typed graph state | `ScoutState` in [models.py](src/scout/models.py) |
-| Clarifying pause with `interrupt()` and `Command(resume=...)` | `clarify` in [nodes.py](src/scout/nodes.py), [runner.py](src/scout/runner.py) |
-| Checkpointer, resume on the same thread | [graph.py](src/scout/graph.py), [server.py](src/scout/server.py) |
-| Conditional edges for "request clear?" and "enough postings?" | `route_after_intake`, `route_after_collect` in [nodes.py](src/scout/nodes.py) |
-| Jobs API as a LangChain `@tool` bound to the model | `make_search_tool` in [adzuna.py](src/scout/adzuna.py) |
-| Brief built from Pydantic models | `BriefDraft`, `MarketBrief` in [models.py](src/scout/models.py) |
-| Web page that handles both pauses | [web/](web/), [web.py](src/scout/web.py) |
-| Second pause to approve or edit the plan | `approve_plan` in [nodes.py](src/scout/nodes.py) |
-| Parallel batch analysis with `Send` | `route_after_collect` in [nodes.py](src/scout/nodes.py) |
-| Repair retry and fallback model for bad model output | [llm.py](src/scout/llm.py) |
-| Long-term memory with a LangGraph `Store` | `_remember` in [nodes.py](src/scout/nodes.py) |
+**Core**
 
-**Confidence tags** come from the number of postings behind each finding: **High** at 30 or more, **Medium** at 10
-to 29, **Low** below 10.
+| What | Where in the code |
+|---|---|
+| Typed graph state, explained field by field | `ScoutState` in [models.py](src/scout/models.py) |
+| Clarifying pause with `interrupt()`, resumed with `Command(resume=...)` | `clarify` in [nodes.py](src/scout/nodes.py), [runner.py](src/scout/runner.py) |
+| Checkpointer, so a paused run resumes on the same thread | `MemorySaver` in [graph.py](src/scout/graph.py), `MongoDBSaver` in [server.py](src/scout/server.py) |
+| Conditional edges: clarify or skip, enough postings or fetch again | `route_after_intake`, `route_after_collect`, `route_after_aggregate` in [nodes.py](src/scout/nodes.py) |
+| Jobs API as a LangChain `@tool` bound to the model | `search_jobs` in [adzuna.py](src/scout/adzuna.py), `bind_tools` in [llm.py](src/scout/llm.py) |
+| Brief built from Pydantic models, not parsed from free text | `BriefDraft`, `MarketBrief` in [models.py](src/scout/models.py) |
+
+**Extras**
+
+| What | Where in the code |
+|---|---|
+| Web page that handles both pauses | [web/](web/), [web.py](src/scout/web.py) |
+| Second pause to approve or edit the search plan | `approve_plan` in [nodes.py](src/scout/nodes.py) |
+| Parallel batch analysis with `Send` | `route_after_collect` in [nodes.py](src/scout/nodes.py) |
+| Repair retry and a fallback model when the output is malformed | [llm.py](src/scout/llm.py) |
+| Long-term memory: a LangGraph `Store` remembers country and currency | `_remember` in [nodes.py](src/scout/nodes.py) |
+| Docker and AWS deployment files | [Dockerfile](Dockerfile), [compose.yaml](compose.yaml), [Caddyfile](Caddyfile) |
+
+**Safeguards**
+
+- **Numbers come from code.** The model only writes words. Each number it writes is checked against the computed
+  statistics, and a sentence with a wrong number is dropped.
+- **Only matching postings count.** Each posting is marked as matching the role or not, and only matching ones go
+  into the statistics. If fewer than 30 match, the search is widened.
+- **Duplicates are removed** by Adzuna id, then by title, employer and city. "Acme Corp" and "Acme, Inc." count as
+  one employer.
+- **Salaries are made comparable.** Hourly and monthly pay is converted to yearly in one currency. Adzuna's own
+  salary estimates are left out, because employers did not publish them.
+- **The tool always gets called.** If the model makes no search, the agent runs the plan's searches itself.
+- **API use is capped.** Calls are paced for the free plan, repeated searches are cached, and each run has a
+  request budget.
+- **Secrets and personal data stay out.** API keys are masked in logs and errors. Emails and phone numbers in
+  postings are removed before the model sees them.
+- **Posting text is data, not instructions.** It is wrapped in tags, and the output must fit a fixed schema.
+- **Safe to retry.** Answering the same question twice gets a 409, not a second run. Inputs have length limits, and
+  the page uses a strict Content Security Policy.
+
+**Confidence tags** depend on how many postings are behind a finding: **High** at 30 or more, **Medium** at 10 to
+29, **Low** below 10. Thirty is roughly where a share or a median stops moving much when a few postings change.
+
+**Hiring outlook** is set by a fixed rule, so the same numbers always give the same answer:
+
+| Rating | Rule |
+|---|---|
+| Hard to fill | 150 or more matching postings, and at least 40% posted in the last 7 days |
+| Competitive | 15 or more employers, or 50 or more matching postings |
+| Favourable | Anything else |
+
+The model then writes a one-line reason for that rating. Below 5 matching postings there is no rating at all.
 
 ## Edge cases
 
@@ -259,10 +296,10 @@ uv run pytest        # no network or keys needed
 uv run ruff check .
 ```
 
-The tests use scripted stand-ins for the model and the jobs API. They cover the graph and both pauses, routing,
+138 tests, using scripted stand-ins for the model and the jobs API. They cover the graph and both pauses, routing,
 retries, the statistics, brief checking, prompt-injection text in postings, and the web API.
 
-## Limits
+## Known limitations
 
 - Adzuna returns short description snippets, so skill counts are a lower bound, and broad tags such as "AI" can rank
   high.
@@ -274,7 +311,7 @@ retries, the statistics, brief checking, prompt-injection text in postings, and 
 
 ## Deploy
 
-[docs/10-DEPLOYMENT.md](docs/10-DEPLOYMENT.md) describes running it on a small AWS instance behind Caddy with
+[docs/08-DEPLOYMENT.md](docs/08-DEPLOYMENT.md) describes running it on a small AWS instance behind Caddy with
 `docker compose up -d --build`.
 
 Jobs data by [Adzuna](https://www.adzuna.com).

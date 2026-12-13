@@ -27,7 +27,7 @@ GET https://api.adzuna.com/v1/api/jobs/{country}/search/{page}
 
 | Parameter | In | Required | Our value | Notes |
 |---|---|---|---|---|
-| `country` | path | yes | from `SearchPlan.country`, for example `in`, `us`, `gb` | Must be a supported Adzuna country ([Decisions Q-03](11-DECISIONS.md#q-03-supported-countries)). |
+| `country` | path | yes | from `SearchPlan.country`, for example `in`, `us`, `gb` | Must be a supported Adzuna country. |
 | `page` | path | yes | `1` to `MAX_PAGES_PER_CALL` | Pages start at 1. |
 | `app_id` | query | yes | `ADZUNA_APP_ID` | Secret. Masked in logs. |
 | `app_key` | query | yes | `ADZUNA_APP_KEY` | Secret. Masked in logs. |
@@ -369,8 +369,7 @@ Used when no search could run, or when no postings were found. It never shows em
 ## 8. Web app
 
 A single page written in plain HTML, CSS and JavaScript (no framework, no build step), served by a small FastAPI
-backend. The backend calls the same `start_run` and `resume_run` functions as the CLI
-([Decisions Q-05](11-DECISIONS.md#q-05-web-ui)).
+backend. The backend calls the same `start_run` and `resume_run` functions as the CLI.
 
 ### 8.1 Files
 
@@ -426,7 +425,7 @@ backend. The backend calls the same `start_run` and `resume_run` functions as th
 - Responses carry `Content-Security-Policy: default-src 'self'`, so no inline or third-party script can run.
 - `run_id` is typed as `UUID` in FastAPI. Bodies are Pydantic models with the same length limits as the CLI, so no
   raw user value reaches a MongoDB query.
-- Caddy puts the whole site behind a password and HTTPS ([Deployment](10-DEPLOYMENT.md)).
+- Caddy puts the whole site behind a password and HTTPS ([Deployment](08-DEPLOYMENT.md)).
 - Error responses never include stack traces, keys or URLs.
 
 ### 8.5 What the user sees

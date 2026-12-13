@@ -150,8 +150,8 @@ Full detail is in the [State Machine](03-STATE-MACHINE.md).
 | DD-06 | **Confidence tags are set by code from the evidence count.** | Let the LLM choose the tag. | The tag must mean the same thing in every brief. A fixed rule is explainable. |
 | DD-07 | **The final brief is assembled by code from a validated LLM draft.** | Ask the LLM for the whole brief in one call. | Run notes, counts, salary band and confidence come from state, so they are always correct. The LLM only fills the parts that need language. |
 | DD-08 | **Exclude Adzuna's predicted salaries.** | Use all salary values. | Predicted salaries are Adzuna's estimates, not employer data. Including them would overstate pay disclosure and blend a third-party model into our numbers. |
-| DD-09 | **One gateway for both models**: OpenRouter with `ChatOpenAI`; GPT-4o mini main, Gemini 3.5 Flash fallback through `with_fallbacks`. | Two provider SDKs; OpenRouter's server-side model list. | One key and one client class; the fallback is visible in our code and testable with fake models; model names are config ([Decisions Q-01, Q-02](11-DECISIONS.md#q-01-fallback-model)). |
-| DD-10 | **`MongoDBSaver` for the web app; `MemorySaver` for the CLI and tests.** | `MemorySaver` everywhere; SQLite. | A web run waits for a person, so its checkpoint must survive a restart. The CLI and the tests stay free of any database, so a fresh clone runs in three commands ([Decisions Q-08](11-DECISIONS.md#q-08-checkpointer)). |
+| DD-09 | **One gateway for both models**: OpenRouter with `ChatOpenAI`; GPT-4o mini main, Gemini 3.5 Flash fallback through `with_fallbacks`. | Two provider SDKs; OpenRouter's server-side model list. | One key and one client class; the fallback is visible in our code and testable with fake models; model names are config. |
+| DD-10 | **`MongoDBSaver` for the web app; `MemorySaver` for the CLI and tests.** | `MemorySaver` everywhere; SQLite. | A web run waits for a person, so its checkpoint must survive a restart. The CLI and the tests stay free of any database, so a fresh clone runs in three commands. |
 
 ## 8. Data flow
 

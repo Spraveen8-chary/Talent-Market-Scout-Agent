@@ -57,8 +57,7 @@ fetch_llm = main.bind_tools([search_jobs]).with_fallbacks([backup.bind_tools([se
 `with_retry` is not used for bad output: it repeats the same prompt without saying what was wrong, so the model
 tends to repeat the same mistake. The repair loop is about 10 lines in `llm.py`.
 
-Model names live in `.env` (`LLM_MODEL`, `FALLBACK_MODEL`), so changing a model needs no code change
-([Decisions Q-01, Q-02](11-DECISIONS.md#q-01-fallback-model)).
+Model names live in `.env` (`LLM_MODEL`, `FALLBACK_MODEL`), so changing a model needs no code change.
 
 ## 4. Call inventory
 
@@ -306,7 +305,7 @@ list Kubernetes as a skill."*
 | L5 brief | 3,000 | 900 |
 
 A typical run with 5 batches uses roughly 75,000 input tokens and 15,000 output tokens. The exact cost depends on
-the models chosen in [Decisions Q-01](11-DECISIONS.md#q-01-fallback-model) and is recorded in the README after the first live runs.
+the models set in `.env` and is recorded in the README after the first live runs.
 
 ## 10. Evaluation
 
