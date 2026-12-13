@@ -22,6 +22,11 @@ BATCH_SIZE = 20
 DESCRIPTION_CHARS = 600
 MIN_RELEVANT_FOR_OUTLOOK = 5  # fewer matching postings: say so, do not rate the market
 MIN_SALARY_SAMPLES = 5
+# outlook rule: a large, fresh volume is hard to fill; many employers or postings is competitive
+HARD_TO_FILL_MIN_POSTINGS = 150
+HARD_TO_FILL_MIN_RECENT_7D = 0.4
+COMPETITIVE_MIN_EMPLOYERS = 15
+COMPETITIVE_MIN_POSTINGS = 50
 DEFAULT_MAX_DAYS_OLD = 30
 MAX_REQUEST_CHARS = 300
 

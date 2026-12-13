@@ -45,9 +45,8 @@ Give 3 to 6 insights covering demand, pay and skills; each uses one evidence_key
 Do not repeat the same fact in two insights. Write each finding as a plain sentence; never paste a statistic's label.
 For skills, name only the top 3 to 5.
 job_title: the most common real title for this role in the postings. top_skills: from the skills statistic only.
-Outlook (exactly one), judged from how many employers compete for this profile:
-Favourable = plenty of talent relative to demand: few postings and few employers, standard pay is enough.
-Competitive = many employers chasing the same profile, so pay and ad quality matter.
-Hard to fill = scarce talent or very high demand: large, recent volume or niche skills; expect premium pay.
-The one-line reason must cite the posting count and the number of employers. Do not use pay disclosure as a reason.
+Outlook: use the rating given after the statistics, exactly as written. Hard to fill = a large and recent volume of
+postings; Competitive = many employers or postings; Favourable = few of both.
+The one-line reason explains that rating and cites the posting count and the number of employers.
+Do not use pay disclosure as a reason.
 {DATA_RULE}"""

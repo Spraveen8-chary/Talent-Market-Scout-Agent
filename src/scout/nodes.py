@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.types import Send, interrupt
 
 from scout import prompts
-from scout.brief import assemble_brief, check_draft, no_data_brief
+from scout.brief import assemble_brief, check_draft, no_data_brief, rating_for
 from scout.config import (
     BATCH_SIZE,
     MAX_AGENT_TURNS_PER_ROUND,
@@ -255,6 +255,7 @@ def write_brief(state, deps: Deps) -> dict:
     shown = [s for s in stats.stats.values() if not (s.key == "demand.recent_30d_share" and s.value >= 0.99)]
     facts = "\n".join(f"{s.key} | {s.label} | {s.display} | n={s.n}" for s in shown)  # 100% in 30 days says nothing
     user = f"Request: {request.model_dump_json()}\nStatistics (key | label | value | postings):\n{facts}"
+    user += f"\nOutlook rating (set by rule): {rating_for(stats)}"
     draft: BriefDraft = deps.structured(BriefDraft).invoke(_msgs(prompts.BRIEF_SYSTEM, user))
     if problems := check_draft(draft, stats):  # one repair round; assemble_brief drops whatever is still wrong
         fix = f"{user}\nYour draft had these problems, fix them:\n- " + "\n- ".join(problems)

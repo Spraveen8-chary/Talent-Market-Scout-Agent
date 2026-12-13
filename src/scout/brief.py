@@ -23,7 +23,7 @@ from scout.models import (
     SalaryBand,
     SearchPlan,
 )
-from scout.stats import canonical_skill, confidence, format_money, norm
+from scout.stats import canonical_skill, confidence, format_money, norm, outlook_rating
 
 _NUMBER = re.compile(r"\d[\d,]*\.?\d*")
 
@@ -44,6 +44,13 @@ def _pastes_label(text: str, stats: MarketStats) -> bool:
     """'Employers prioritize Most requested skills: SQL (40)' pastes the raw statistic instead of a sentence."""
     lowered = text.lower()
     return any(f"{s.label.lower()}:" in lowered for s in stats.stats.values())
+
+
+def rating_for(stats: MarketStats) -> str:
+    s = stats.stats
+    return outlook_rating(
+        s["demand.relevant_postings"].value, s["demand.distinct_employers"].value, s["demand.recent_7d_share"].value
+    )
 
 
 def check_draft(draft: BriefDraft, stats: MarketStats) -> list[str]:
@@ -148,7 +155,7 @@ def assemble_brief(
     if not reason:
         n_emp = stats.stats["demand.distinct_employers"].display
         reason = f"{stats.stats['demand.relevant_postings'].display} from {n_emp}."
-    outlook = HiringOutlook(rating=draft.outlook.rating, reason=reason[:200])
+    outlook = HiringOutlook(rating=rating_for(stats), reason=reason[:200])
 
     final = [
         Insight(

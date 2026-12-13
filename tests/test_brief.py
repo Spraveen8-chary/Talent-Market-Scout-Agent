@@ -257,3 +257,18 @@ def test_findings_are_trimmed_and_start_with_a_capital():
         bad, stats, postings, ex, REQ, notes=[], qa=[], plan=None, fetch_rounds=1, adzuna_total=100, now=TODAY
     )
     assert brief.insights[0].finding == first.finding[0].upper() + first.finding[1:]
+
+
+def test_outlook_rating_comes_from_the_rule_not_the_model():
+    from scout.stats import outlook_rating
+
+    postings, ex, stats = market()
+    d = draft()
+    d.outlook.rating = "Hard to fill" if d.outlook.rating != "Hard to fill" else "Favourable"
+    brief = assemble_brief(
+        d, stats, postings, ex, REQ, notes=[], qa=[], plan=None, fetch_rounds=1, adzuna_total=100, now=TODAY
+    )
+    s = stats.stats
+    rule = outlook_rating(s["demand.relevant_postings"].value, s["demand.distinct_employers"].value,
+                          s["demand.recent_7d_share"].value)  # fmt: skip
+    assert brief.outlook.rating == rule != d.outlook.rating
