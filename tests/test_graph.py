@@ -1,3 +1,4 @@
+import pytest
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import Command
 
@@ -147,7 +148,8 @@ def test_saved_country_is_reused_on_a_later_run_and_noted():
     assert not any("saved" in n.text for n in other.get("notes", []))
 
 
-def test_postings_found_but_none_relevant_gives_a_no_data_brief():
+@pytest.mark.parametrize("relevant", [0, 4])
+def test_too_few_relevant_postings_give_a_no_data_brief(relevant):
     from datetime import UTC, datetime
 
     from scout import nodes
@@ -155,12 +157,12 @@ def test_postings_found_but_none_relevant_gives_a_no_data_brief():
     from scout.stats import build_stats
 
     postings = make_postings(10)
-    ex = [PostingExtraction(posting_id=p.id, relevant=False) for p in postings]
+    ex = [PostingExtraction(posting_id=p.id, relevant=i < relevant) for i, p in enumerate(postings)]
     stats = build_stats(postings, ex, CLEAR.request, datetime.now(UTC))
     llm = FakeLLM({}, [])
     deps = Deps(structured=llm.structured, fetch_llm=llm.fetch, search_tool=None)
     state = {"request": CLEAR.request, "postings": postings, "extractions": ex, "stats": stats, "adzuna_total": 212}
     brief = nodes.write_brief(state, deps)["brief"]
-    assert brief["no_data"] and brief["outlook"] is None and "none matched" in brief["summary"]
+    assert brief["no_data"] and brief["outlook"] is None and f"only {relevant} matched the role" in brief["summary"]
     assert brief["run_notes"]["unique_postings_fetched"] == 10 and brief["run_notes"]["adzuna_total_matches"] == 212
     assert llm.calls == []  # nothing for the model to write about

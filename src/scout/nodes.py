@@ -19,6 +19,7 @@ from scout.config import (
     MAX_QUESTIONS,
     MAX_TOOL_CALLS_PER_ROUND,
     MIN_POSTINGS,
+    MIN_RELEVANT_FOR_OUTLOOK,
 )
 from scout.models import (
     QA,
@@ -236,8 +237,11 @@ def write_brief(state, deps: Deps) -> dict:
     if not request or not postings:
         return {"brief": no_data_brief(request, **common).model_dump(mode="json")}
     stats = state["stats"]
-    if stats.relevant_postings == 0:  # postings came back, but none is this role: no outlook from zero evidence
-        brief = no_data_brief(request, adzuna_total=state.get("adzuna_total", 0), fetched=len(postings), **common)
+    if stats.relevant_postings < MIN_RELEVANT_FOR_OUTLOOK:  # too little evidence to rate a market
+        brief = no_data_brief(
+            request, adzuna_total=state.get("adzuna_total", 0), fetched=len(postings),
+            relevant=stats.relevant_postings, **common,
+        )  # fmt: skip
         return {"brief": brief.model_dump(mode="json")}
     extractions = state.get("extractions", [])
     shown = [s for s in stats.stats.values() if not (s.key == "demand.recent_30d_share" and s.value >= 0.99)]
