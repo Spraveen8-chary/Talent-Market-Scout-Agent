@@ -13,13 +13,15 @@ then it pulls live job postings from Adzuna, reads them, and writes a short mark
 The brief is saved as JSON and Markdown. The model writes the wording; every number is computed by code from the
 postings, and a sentence whose numbers do not match the data is removed.
 
+A one-page summary of the design is in [WRITEUP.md](WRITEUP.md).
+
 ![Home page](docs/screenshots/01-home.jpg)
 
 ## Live demo
 
 **https://16-176-87-111.sslip.io**
 
-The page asks for a username and password. They are in the submission email, not here, because every brief
+The page asks for a username and password. They are shared with the submission, not here, because every brief
 calls paid APIs. A brief takes 2 to 3 minutes. Try "Engineer, Texas" to see the follow-up questions, or tick
 "Let me review the search plan" to approve the plan before it runs.
 
