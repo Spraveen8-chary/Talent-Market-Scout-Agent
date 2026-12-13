@@ -5,10 +5,10 @@
 The agent is one LangGraph `StateGraph` over a typed state (`ScoutState` in `src/scout/models.py`).
 
 ```text
-intake -> (clear?) -> plan -> fetch_agent <-> tools -> collect -> (enough?) -> analyse_batch x N -> aggregate -> write_brief
-            |                     ^                        |
-            v                     |                        v
-         clarify (pause)          +------- broaden <-------+  (at most twice)
+intake -> (clear?) -> plan -> approve_plan -> fetch_agent <-> tools -> collect -> (enough?) -> analyse_batch x N -> aggregate -> write_brief
+  ^         |           ^         |  (optional pause)  ^                        |
+  |         v           +---------+  (change asked)    |                        v
+  +--- clarify (pause)                                 +------- broaden <-------+  (at most twice)
 ```
 
 - **intake** turns the request into a `HiringRequest` (role, location, country, seniority, currency) and decides
@@ -17,9 +17,12 @@ intake -> (clear?) -> plan -> fetch_agent <-> tools -> collect -> (enough?) -> a
 - **fetch_agent** is the tool-calling step. The model is bound to a `search_jobs` `@tool` (Adzuna) and decides which
   searches to run. The tool returns a short text summary to the model and the parsed postings as an artifact, so the
   model never has to copy data. If the model makes no call, the plan is used instead.
-- **collect** merges and de-duplicates postings. The routing function after it is the second decision: enough
-  relevant postings, otherwise **broaden** (wider titles, longer window) and fetch again, at most twice, then continue
-  with what we have and say so in the brief.
+- **approve_plan** is an optional second pause (off by default) that shows the plan and lets the person approve it
+  or ask for a change, which sends the graph back to `plan`.
+- **collect** merges and de-duplicates postings. The routing function after it is the second decision: at least 30
+  postings, otherwise **broaden** (wider titles, longer window) and fetch again, at most twice, then continue
+  with what we have and say so in the brief. It counts fetched postings, because relevance is only known after
+  analysis.
 - **analyse_batch** runs once per batch of 20 postings through the `Send` API, four at a time. The model marks
   relevance and lists skills named in each posting. Missing or invented posting IDs are corrected in code.
 - **aggregate** is plain Python: counts, recency, top employers, salary median and middle 50% in one currency and
@@ -57,6 +60,9 @@ generates. When a later request does not make the country clear, `intake` fills 
 - **The outlook is a proxy.** Job postings measure demand, not the supply of candidates, so "Favourable" or "Hard to
   fill" is judged from posting volume, employer spread and recency only. With fewer than 30 relevant postings the page
   marks it as directional.
+- **"Enough postings" is judged before relevance is known.** The broaden decision counts fetched postings. A search
+  that returns many postings for other jobs (for example "Sommelier, Shimla": 95 read, none relevant) is not widened;
+  the agent gives a "no market data" brief instead of an outlook built on zero evidence.
 - **Relevance is the model's call.** A niche title (for example "Forward deployed engineer") can match many loosely
   related postings, and the model may keep or drop borderline ones inconsistently between runs.
 - **Speed.** A run takes one to two minutes: Adzuna calls are paced for the free plan, and reading 200 to 400 postings

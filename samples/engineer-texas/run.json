@@ -1,16 +1,16 @@
 {
   "schema_version": "1.0",
-  "thread_id": "0771fda8-5bf6-455b-8c46-4fbb6f305d76",
+  "thread_id": "6adbb5e1-20ed-4543-a8e7-2aca9b0e6b04",
   "request_text": "Engineer, Texas",
   "questions_and_answers": [
     {
       "round": 1,
-      "question": "What specific type of engineer are you looking to hire (e.g., software, civil, mechanical)?",
+      "question": "What specific type of engineering role are you looking for (e.g., software, civil, mechanical)?",
       "answer": "Software engineer"
     },
     {
       "round": 1,
-      "question": "Which city or region in Texas are you targeting?",
+      "question": "Do you have a preferred city in Texas, such as Austin, Houston, or Dallas?",
       "answer": "Austin"
     }
   ],
@@ -20,22 +20,22 @@
       "Software Developer",
       "Full Stack Engineer",
       "Backend Engineer",
-      "Systems Engineer"
+      "Frontend Engineer"
     ],
-    "where": "Austin, Texas",
+    "where": "Austin, TX",
     "country": "us",
     "max_days_old": 30,
     "target_postings": 150
   },
   "fetch_rounds": 1,
-  "adzuna_total_matches": 2196,
-  "unique_postings_fetched": 305,
-  "postings_relevant": 259,
-  "salary_samples": 61,
+  "adzuna_total_matches": 2121,
+  "unique_postings_fetched": 309,
+  "postings_relevant": 265,
+  "salary_samples": 59,
   "assumptions": [],
   "warnings": [
     "Skill counts come from short description snippets and are a lower bound."
   ],
   "data_source": "Adzuna Jobs API",
-  "generated_at": "2026-12-12T13:17:49.462608Z"
+  "generated_at": "2026-12-13T05:31:41.555040Z"
 }

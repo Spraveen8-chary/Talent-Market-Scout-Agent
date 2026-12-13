@@ -3,13 +3,27 @@
   "role": "Software engineer",
   "location": "Austin, Texas",
   "no_data": false,
-  "summary": "The software engineer market in Austin, Texas is active with 259 relevant postings from 146 different employers. Momentum is high with 51% posted in the last 7 days. Compensation centers around a median annual salary of 169,050 USD per year.",
+  "summary": "The software engineering market in Austin, Texas exhibits strong demand with broad hiring activity across many organizations. Candidates with relevant technical skillsets can expect competitive compensation and active recruitment.",
   "insights": [
     {
       "dimension": "demand",
-      "finding": "Hiring activity is urgent, with 51% posted in the last 7 days.",
+      "finding": "Hiring activity is recent and fast-moving, with 48% posted in the last 7 days.",
       "evidence_key": "demand.recent_7d_share",
-      "evidence_postings": 259,
+      "evidence_postings": 265,
+      "confidence": "High",
+      "evidence_posting_ids": [
+        "5996272974",
+        "5996272946",
+        "5975947797",
+        "5994772344",
+        "5996233668"
+      ]
+    },
+    {
+      "dimension": "demand",
+      "finding": "Candidates have opportunities across 143 different employers.",
+      "evidence_key": "demand.distinct_employers",
+      "evidence_postings": 265,
       "confidence": "High",
       "evidence_posting_ids": [
         "5996272974",
@@ -21,95 +35,81 @@
     },
     {
       "dimension": "compensation",
-      "finding": "The median annual salary for software engineers is 169,050 USD per year.",
+      "finding": "The median salary for this role is 169,050 USD per year.",
       "evidence_key": "pay.median",
-      "evidence_postings": 61,
+      "evidence_postings": 59,
       "confidence": "High",
       "evidence_posting_ids": [
         "5996272974",
         "5996272946",
         "5975947797",
         "5994422570",
-        "5989004465"
+        "5968756436"
       ]
     },
     {
       "dimension": "compensation",
-      "finding": "Salaries across the central range fall between 142,750 USD to 188,000 USD per year.",
+      "finding": "Salaries for most roles span from 131,975 USD to 183,650 USD per year.",
       "evidence_key": "pay.middle_50",
-      "evidence_postings": 61,
+      "evidence_postings": 59,
       "confidence": "High",
       "evidence_posting_ids": [
         "5996272974",
         "5996272946",
         "5975947797",
         "5994422570",
-        "5989004465"
+        "5968756436"
       ]
     },
     {
       "dimension": "skills",
-      "finding": "Employer skill requirements are led by AI (57) and Java (20).",
+      "finding": "The most demanded technical skill set features AI (49), Java (16), Python (11), .NET (8), TypeScript (8).",
       "evidence_key": "skills.top",
-      "evidence_postings": 253,
+      "evidence_postings": 234,
       "confidence": "High",
       "evidence_posting_ids": [
         "5996272974",
         "5996272946",
         "5975947797",
-        "5996233668",
-        "5994422570"
-      ]
-    },
-    {
-      "dimension": "demand",
-      "finding": "Key employers driving openings include Oracle (17) and Charles Schwab (16).",
-      "evidence_key": "demand.top_employers",
-      "evidence_postings": 259,
-      "confidence": "High",
-      "evidence_posting_ids": [
-        "5996272974",
-        "5996272946",
-        "5975947797",
-        "5994772344",
-        "5996233668"
+        "5994422570",
+        "5996234281"
       ]
     }
   ],
   "recommendations": {
     "job_title": "Software Engineer",
     "salary_band": {
-      "low": 143000,
-      "high": 188000,
+      "low": 132000,
+      "high": 184000,
       "currency": "USD",
       "period": "annual",
-      "sample_size": 61
+      "sample_size": 59
     },
     "salary_band_note": null,
     "top_skills": [
       "AI",
       "Java",
       "Python",
-      "C++",
       ".NET",
-      "Linux"
+      "TypeScript",
+      "microservices"
     ]
   },
   "outlook": {
     "rating": "Competitive",
-    "reason": "Many companies are seeking talent, given 259 relevant postings from 146 different employers."
+    "reason": "There are 265 relevant postings from 143 different employers actively seeking talent."
   },
   "run_notes": {
     "request_text": "Engineer, Texas",
     "questions_and_answers": [
       {
         "round": 1,
-        "question": "What specific type of engineer are you looking to hire (e.g., software, civil, mechanical)?",
+        "question": "What specific type of engineering role are you looking for (e.g., software, civil, mechanical)?",
         "answer": "Software engineer"
       },
       {
         "round": 1,
-        "question": "Which city or region in Texas are you targeting?",
+        "question": "Do you have a preferred city in Texas, such as Austin, Houston, or Dallas?",
         "answer": "Austin"
       }
     ],
@@ -119,23 +119,23 @@
         "Software Developer",
         "Full Stack Engineer",
         "Backend Engineer",
-        "Systems Engineer"
+        "Frontend Engineer"
       ],
-      "where": "Austin, Texas",
+      "where": "Austin, TX",
       "country": "us",
       "max_days_old": 30,
       "target_postings": 150
     },
     "fetch_rounds": 1,
-    "adzuna_total_matches": 2196,
-    "unique_postings_fetched": 305,
-    "postings_relevant": 259,
-    "salary_samples": 61,
+    "adzuna_total_matches": 2121,
+    "unique_postings_fetched": 309,
+    "postings_relevant": 265,
+    "salary_samples": 59,
     "assumptions": [],
     "warnings": [
       "Skill counts come from short description snippets and are a lower bound."
     ],
     "data_source": "Adzuna Jobs API",
-    "generated_at": "2026-12-12T13:17:49.462608Z"
+    "generated_at": "2026-12-13T05:31:41.555040Z"
   }
 }
